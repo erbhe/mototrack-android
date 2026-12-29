@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MotoTrack v1.3.0 — Preview HP &amp; Galaxy Watch 8</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tnum { font-variant-numeric: tabular-nums; }
+    .phone-frame {
+      width: 344px;
+      height: 700px;
+      border-radius: 38px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38), inset 0 0 0 3px #273248;
+    }
+    .watch-frame {
+      width: 268px;
+      height: 268px;
+      border-radius: 9999px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 0 0 6px #1e293b, inset 0 0 0 8px #334155;
+    }
+    input[type="range"].moto-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+    }
+    input[type="range"].moto-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #f97316;
+      border: 2px solid #0b1120;
+      cursor: pointer;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .basemap-dark { background: #0d1626; }
+    .basemap-liberty { background: #eae6dc; }
+    .basemap-satellite { background: #1c2c1f; }
+    .basemap-light { background: #dfe6ec; }
+    .basemap-canvas { background: #0a1224; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+  <div class="max-w-6xl mx-auto space-y-5">
+    <!-- Top Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#f97316]/20 text-[#f97316]">v1.3.0-eco-hr</span>
+          <h1 class="text-lg font-bold tracking-tight">Preview Interaktif: HP Android &amp; Samsung Galaxy Watch 8</h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Coba klik <b>⌚ Watch Terhubung / Terputus</b> untuk melihat monitoring &amp; <b>riwayat heart rate</b> otomatis muncul/hilang sesuai koneksi jam.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button id="btnToggleWatchConn" class="px-3 py-1.5 rounded-lg font-bold bg-[#10b981]/20 border border-[#10b981] text-[#10b981] transition">⌚ Watch: Terhubung</button>
+        <button id="btnModeReplay" class="px-3 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition">HP: Replay Opsi 2</button>
+        <button id="btnModeHome" class="px-3 py-1.5 rounded-lg font-semibold bg-[var(--sidebar)] border border-[var(--border)] text-[var(--foreground)] transition">HP: Lacak Live</button>
+        <button id="btnModeSettings" class="px-3 py-1.5 rounded-lg font-semibold bg-[var(--sidebar)] border border-[var(--border)] text-[var(--foreground)] transition">HP: Pengaturan</button>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Devices Stage -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- PHONE PREVIEW -->
+      <div class="lg:col-span-7 flex flex-col items-center">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2 uppercase tracking-wider">HP Android • id.mototrack.app</div>
+        <div class="phone-frame bg-[#0b1120] p-2.5 relative overflow-hidden">
+          <div class="w-24 h-4 bg-[#020617] rounded-b-xl mx-auto absolute top-2.5 left-1/2 -translate-x-1/2 z-40"></div>
+
+          <div class="w-full h-full rounded-[30px] overflow-hidden relative bg-[#0b1120] text-[#f8fafc] flex flex-col">
+            <!-- === SCREEN 1: REPLAY OPSI 2 (PERIMETER BERSIH) === -->
+            <div id="screenReplay" class="w-full h-full relative flex flex-col">
+              <div id="mapBg" class="absolute inset-0 basemap-dark transition-colors duration-300">
+                <canvas id="routeCanvas" width="324" height="680" class="w-full h-full block"></canvas>
+              </div>
+
+              <!-- Top Floating Perimeter Bar -->
+              <div class="relative z-20 pt-7 px-2.5 flex items-center gap-1.5">
+                <div class="flex-1 bg-[#0b1120]/85 backdrop-blur border border-white/15 rounded-2xl px-2 py-1.5 flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs text-[#94a3b8] px-1">←</span>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-bold truncate leading-tight">Sunmori Bandung – Lembang</div>
+                    <div class="text-[11px] text-[#94a3b8] tnum leading-tight">11,8 km • 28m 14d</div>
+                  </div>
+                  <button id="btnBasemapCycle" class="shrink-0 bg-[#1e293b] hover:bg-[#334155] border border-white/10 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#38bdf8] transition">
+                    <span id="basemapLabel">Gelap</span> ▾
+                  </button>
+                </div>
+
+                <div class="shrink-0 bg-[#0b1120]/85 backdrop-blur border border-white/15 rounded-2xl px-2 py-1 flex items-center gap-1.5">
+                  <svg id="compassSvg" width="24" height="24" viewBox="0 0 28 28">
+                    <circle cx="14" cy="14" r="12" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                    <g id="compassNeedle" transform="rotate(24 14 14)">
+                      <path d="M14 3 L19 18 L14 14.5 L9 18 Z" fill="#f97316"/>
+                    </g>
+                  </svg>
+                  <div class="leading-tight">
+                    <div id="azimuthText" class="text-[11px] font-bold tnum">24° TL</div>
+                    <div id="elevTopText" class="text-[11px] font-medium text-[#06b6d4] tnum">768 mdpl</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="attributionTag" class="relative z-10 self-start ml-2.5 mt-1 px-1.5 py-0.5 rounded bg-[#0b1120]/70 text-[10px] text-[#cbd5e1]">
+                © OpenStreetMap
+              </div>
+
+              <!-- Right-Edge Compact FABs -->
+              <div class="absolute right-2.5 top-1/2 -translate-y-10 z-20 flex flex-col gap-2">
+                <button id="btnFollow" class="w-9 h-9 rounded-full bg-[#0b1120]/85 border border-white/20 flex items-center justify-center text-sm shadow" title="Ikuti Motor">◎</button>
+                <button id="btnSnap" class="w-9 h-9 rounded-full bg-[#0b1120]/85 border border-[#10b981]/60 flex items-center justify-center text-sm text-[#10b981] shadow" title="Snap ke Jalan OSRM">✦</button>
+              </div>
+
+              <div class="flex-1"></div>
+
+              <!-- Bottom Corner HUD -->
+              <div id="cornerHudRow" class="relative z-20 px-2.5 pb-1.5 flex items-end justify-between gap-2">
+                <div class="flex items-end gap-1.5">
+                  <div class="relative w-[84px] h-[84px]">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                      <circle cx="50" cy="50" r="47" fill="rgba(11,17,32,0.86)" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
+                      <path d="M 19 76 A 40 40 0 1 1 81 76" fill="none" stroke="#23304a" stroke-width="8" stroke-linecap="round"/>
+                      <path id="dialArc" d="M 19 76 A 40 40 0 1 1 81 76" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="198" stroke-dashoffset="120"/>
+                      <g id="dialNeedle" transform="rotate(-40 50 50)">
+                        <line x1="50" y1="42" x2="50" y2="15" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                      </g>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pt-1.5">
+                      <div id="dialSpeed" class="text-xl font-extrabold leading-none tnum">48</div>
+                      <div id="dialUnit" class="text-[10px] font-bold text-[#10b981]">km/j</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <div class="bg-[#0b1120]/85 border border-white/10 rounded-lg px-2 py-0.5 text-[11px] flex items-center gap-1.5">
+                      <span class="text-[#64748b]">Jarak</span>
+                      <span id="hudDist" class="font-bold text-[#06b6d4] tnum">4,20 km</span>
+                    </div>
+                    <div class="bg-[#0b1120]/85 border border-white/10 rounded-lg px-2 py-0.5 text-[11px] flex items-center gap-1.5">
+                      <span class="text-[#64748b]">Waktu</span>
+                      <span id="hudTime" class="font-bold text-[#10b981] tnum">09:42</span>
+                    </div>
+                    <!-- Hidden automatically when Watch is disconnected -->
+                    <div id="hudBpmWrap" class="bg-[#0b1120]/85 border border-[#fb7185]/40 rounded-lg px-2 py-0.5 text-[11px] flex items-center gap-1.5">
+                      <span class="text-[#fb7185]">❤</span>
+                      <span id="hudBpm" class="font-bold text-[#fb7185] tnum">104 BPM</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button id="btnSparkline" class="bg-[#0b1120]/85 border border-white/15 rounded-xl px-2 py-1.5 text-left hover:border-[#06b6d4]/60 transition">
+                  <div class="text-[11px] font-bold tnum text-white">⛰ <span id="sparkAlt">878</span> mdpl</div>
+                  <canvas id="sparkCanvas" width="76" height="28" class="block mt-0.5"></canvas>
+                </button>
+              </div>
+
+              <!-- Collapsible 1-Tap Bottom Drawer -->
+              <div id="drawerPanel" class="hidden relative z-30 bg-[#131c31]/95 backdrop-blur border-t border-[#283552] rounded-t-2xl px-3 py-2.5 space-y-2 max-h-[295px] overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between">
+                  <div id="drawerTitle" class="text-xs font-bold text-white">❤ Riwayat Detak Jantung</div>
+                  <button id="btnCloseDrawer" class="text-xs text-[#94a3b8] hover:text-white px-1.5 py-0.5 rounded bg-[#1e293b]">✕</button>
+                </div>
+                <div id="drawerBody" class="text-xs"></div>
+              </div>
+
+              <!-- Bottom Replay Dock -->
+              <div class="relative z-30 bg-[#0b1120]/95 backdrop-blur border-t border-white/10 px-2.5 pt-2 pb-2.5 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <button id="btnPlay" class="w-8 h-8 rounded-full bg-[#f97316] hover:bg-[#ea580c] flex items-center justify-center text-white font-bold text-sm shrink-0">⏸</button>
+                  <div class="flex-1 relative">
+                    <input id="timeSlider" type="range" min="0" max="1000" value="320" class="w-full moto-slider" />
+                    <div class="flex justify-between px-1 pointer-events-none -mt-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#f97316] inline-block" style="position:absolute;left:24%;bottom:-2px"></span>
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#8b5cf6] inline-block" style="position:absolute;left:51%;bottom:-2px"></span>
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#f97316] inline-block" style="position:absolute;left:74%;bottom:-2px"></span>
+                    </div>
+                  </div>
+                  <button id="btnSpeed" class="bg-[#1b2742] border border-white/10 rounded-lg px-2 py-1 text-[11px] font-bold text-[#06b6d4] tnum shrink-0">10x</button>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px]">
+                  <span id="timemarkClock" class="font-semibold text-white tnum">07:14:22 WIB</span>
+                  <span id="timemarkCoord" class="text-[#94a3b8] tnum">-6.8674, 107.6195 ⧉</span>
+                  <button id="btnSkipTransit" class="px-1.5 py-0.5 rounded border border-white/15 text-[#94a3b8] text-[10px] font-semibold">⏭ Skip</button>
+                </div>
+
+                <div class="bg-[#131c31] rounded-lg px-2 py-1 flex items-center gap-1.5 text-[11px] text-[#e2e8f0] truncate">
+                  <span class="text-[#f97316] shrink-0">📍</span>
+                  <span id="fullAddress" class="truncate">Jl. Ir. H. Juanda · Dago · Coblong · Kota Bandung · Jawa Barat</span>
+                </div>
+
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                  <button data-drawer="eco" class="drawer-pill shrink-0 px-2.5 py-1 rounded-full bg-[#131c31] border border-[#10b981]/50 text-[11px] font-semibold text-[#10b981]">⛽ Eco BBM</button>
+                  <button data-drawer="elev" class="drawer-pill shrink-0 px-2.5 py-1 rounded-full bg-[#131c31] border border-white/15 text-[11px] font-medium text-[#cbd5e1]">⛰ Elevasi</button>
+                  <button data-drawer="zone" class="drawer-pill shrink-0 px-2.5 py-1 rounded-full bg-[#131c31] border border-white/15 text-[11px] font-medium text-[#cbd5e1]">🎨 Zona</button>
+                  <button data-drawer="transit" class="drawer-pill shrink-0 px-2.5 py-1 rounded-full bg-[#131c31] border border-white/15 text-[11px] font-medium text-[#cbd5e1]">🏁 Transit (2)</button>
+                  <!-- Hidden automatically when Watch is disconnected -->
+                  <button id="pillHr" data-drawer="hr" class="drawer-pill shrink-0 px-2.5 py-1 rounded-full bg-[#131c31] border border-[#fb7185]/40 text-[11px] font-semibold text-[#fb7185]">❤ BPM</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- === SCREEN 2: HOME LIVE TRACKING === -->
+            <div id="screenHome" class="hidden w-full h-full flex flex-col bg-[#0b1120]">
+              <div class="relative flex-1 bg-[#0d1626] overflow-hidden">
+                <canvas id="homeMapCanvas" width="324" height="400" class="w-full h-full block"></canvas>
+                <div class="absolute top-8 left-2.5 flex gap-1.5">
+                  <span class="bg-[#0b1120]/85 border border-white/10 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#10b981]">OSM Gelap</span>
+                </div>
+                <div class="absolute top-8 right-2.5 flex flex-col items-end gap-1.5">
+                  <div class="bg-[#0b1120]/90 border border-[#10b981] rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-[#10b981] animate-pulse"></span>
+                    <span id="homeStatusLabel">MEREKAM</span>
+                  </div>
+                  <div class="bg-[#0b1120]/85 border border-white/15 rounded-xl px-2 py-1 text-[11px] font-bold tnum">
+                    <span id="homeAzimuth">24° TL</span> • <span id="homeAlt" class="text-[#06b6d4]">878 mdpl</span>
+                  </div>
+                  <!-- Hidden automatically when Watch is disconnected -->
+                  <div id="homeBpmBadge" class="bg-[#0b1120]/90 border border-[#fb7185] rounded-full px-2.5 py-0.5 text-[11px] font-bold text-[#fb7185] tnum">
+                    ❤ 104 BPM
+                  </div>
+                </div>
+              </div>
+              <div class="bg-[#131c31] rounded-t-3xl px-4 py-3.5 space-y-3 border-t border-[#283552]">
+                <div class="flex items-end justify-between">
+                  <div class="flex items-end gap-1.5">
+                    <div id="homeSpeed" class="text-5xl font-extrabold leading-none text-[#10b981] tnum">48</div>
+                    <div class="pb-1">
+                      <div class="text-xs font-bold text-[#94a3b8]">km/j</div>
+                      <div class="text-[10px] text-[#64748b]">Kecepatan</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div id="homeDuration" class="text-2xl font-bold tnum">09:42</div>
+                    <div class="text-[11px] text-[#10b981] font-medium">Mode Hemat (3 dtk)</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-center">
+                  <div class="bg-[#1b2742] rounded-xl p-1.5"><div class="text-[10px] text-[#64748b]">Jarak</div><div id="homeDist" class="text-xs font-bold tnum">4.20k</div></div>
+                  <div class="bg-[#1b2742] rounded-xl p-1.5"><div class="text-[10px] text-[#64748b]">Rata²</div><div class="text-xs font-bold tnum">44 km/j</div></div>
+                  <div class="bg-[#1b2742] rounded-xl p-1.5"><div class="text-[10px] text-[#64748b]">Maks</div><div class="text-xs font-bold tnum">82 km/j</div></div>
+                  <div class="bg-[#1b2742] rounded-xl p-1.5"><div class="text-[10px] text-[#64748b]">Transit</div><div id="homeStops" class="text-xs font-bold tnum">2</div></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button id="homeBtnTransit" class="py-2 rounded-xl border border-[#f97316] text-[#f97316] text-xs font-bold">+ Transit</button>
+                  <button id="homeBtnPause" class="py-2 rounded-xl bg-[#1b2742] text-white text-xs font-bold">Jeda</button>
+                  <button class="py-2 rounded-xl bg-[#ef4444] text-white text-xs font-bold">Selesai</button>
+                </div>
+              </div>
+              <div class="bg-[#0b1120] border-t border-white/10 px-6 py-2 flex justify-between text-[11px] font-semibold">
+                <span class="text-[#f97316]">● Lacak</span>
+                <span class="text-[#64748b]">Riwayat</span>
+                <span class="text-[#64748b]">Pengaturan</span>
+              </div>
+            </div>
+
+            <!-- === SCREEN 3: SETTINGS === -->
+            <div id="screenSettings" class="hidden w-full h-full overflow-y-auto no-scrollbar bg-[#0b1120] px-3.5 pt-8 pb-4 space-y-3">
+              <div class="text-lg font-bold">Pengaturan</div>
+              <div class="bg-[#131c31] border border-[#283552] rounded-2xl p-3 space-y-2.5">
+                <div class="text-xs font-bold">⛽ Profil Motor &amp; Estimasi BBM (Opsi B)</div>
+                <div id="setPreviewKml" class="text-[11px] font-semibold text-[#10b981]">Basis efisiensi: 39,5 km/L</div>
+                <div>
+                  <div class="text-[11px] text-[#94a3b8] mb-1">Jenis Motor</div>
+                  <div class="flex flex-wrap gap-1">
+                    <button data-motor="MATIC" class="set-motor px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#f97316] text-white">Matic</button>
+                    <button data-motor="BEBEK" class="set-motor px-2 py-1 rounded-lg text-[11px] font-medium bg-[#1b2742] text-[#cbd5e1]">Bebek</button>
+                    <button data-motor="SPORT" class="set-motor px-2 py-1 rounded-lg text-[11px] font-medium bg-[#1b2742] text-[#cbd5e1]">Sport</button>
+                    <button data-motor="TRAIL" class="set-motor px-2 py-1 rounded-lg text-[11px] font-medium bg-[#1b2742] text-[#cbd5e1]">Trail</button>
+                    <button data-motor="TOURING" class="set-motor px-2 py-1 rounded-lg text-[11px] font-medium bg-[#1b2742] text-[#cbd5e1]">Touring</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-[#94a3b8] mb-1">CC Motor</div>
+                  <div class="flex flex-wrap gap-1">
+                    <button data-cc="110" class="set-cc px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]">110cc</button>
+                    <button data-cc="125" class="set-cc px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]">125cc</button>
+                    <button data-cc="150" class="set-cc px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#06b6d4] text-[#042f2e]">150cc</button>
+                    <button data-cc="250" class="set-cc px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]">250cc</button>
+                    <button data-cc="500" class="set-cc px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]">500cc</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-[#94a3b8] mb-1">Kondisi Motor</div>
+                  <div class="flex flex-wrap gap-1">
+                    <button data-cond="PRIMA" class="set-cond px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]">Prima</button>
+                    <button data-cond="NORMAL" class="set-cond px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#06b6d4] text-[#042f2e]">Normal</button>
+                    <button data-cond="BOROS" class="set-cond px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]">Agak Boros</button>
+                  </div>
+                </div>
+                <div class="bg-[#1b2742] rounded-xl p-2 flex items-center justify-between">
+                  <div>
+                    <div class="text-[11px] font-bold">Pertamax (RON 92) • 2026-12</div>
+                    <div class="text-[10px] text-[#94a3b8]">Rp 15.950/L · Cek otomatis awal bulan</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] bg-[#10b981]/20 text-[#10b981] font-bold">Aktif</span>
+                </div>
+              </div>
+              <div class="bg-[#131c31] border border-[#283552] rounded-2xl p-3 space-y-1.5">
+                <div class="text-xs font-bold text-[#06b6d4]">⌚ Galaxy Watch 8 (Remote + HR)</div>
+                <div id="setWatchStatus" class="bg-[#10b981]/15 rounded-lg px-2 py-1 text-[11px] text-[#10b981] font-semibold">✓ Terhubung: Galaxy Watch 8</div>
+                <div class="text-[10px] text-[#94a3b8]">Jika jam terputus, monitoring BPM &amp; riwayat detak jantung otomatis disembunyikan (data tersimpan tetap aman).</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GALAXY WATCH 8 PREVIEW -->
+      <div class="lg:col-span-5 flex flex-col items-center space-y-5">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">Samsung Galaxy Watch 8 • Wear OS 6</div>
+
+        <div id="watchFrame" class="watch-frame bg-[#000000] text-white flex flex-col items-center justify-center relative overflow-hidden p-5 transition-opacity duration-300">
+          <div id="watchClock" class="text-[11px] font-semibold text-[#cbd5e1] absolute top-3.5 tnum">07:14</div>
+          <div id="watchStatusPill" class="px-2.5 py-0.5 rounded-full bg-[#10b981]/20 text-[#10b981] text-[10px] font-bold tracking-wide mb-1">
+            MEREKAM • HEMAT
+          </div>
+          <div id="watchSpeed" class="text-5xl font-extrabold leading-none text-[#10b981] tnum">48</div>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-[11px] text-[#94a3b8] font-semibold">km/j</span>
+            <span id="watchBpmPill" class="px-2 py-0.5 rounded-full bg-[#fb7185]/20 text-[#fb7185] text-[11px] font-bold tnum">
+              ❤ 104 BPM
+            </span>
+          </div>
+          <div class="flex items-center justify-between w-full px-3 mt-2.5 text-center">
+            <div><div id="watchDur" class="text-[11px] font-bold tnum">09:42</div><div class="text-[9px] text-[#94a3b8]">Durasi</div></div>
+            <div><div id="watchDist" class="text-[11px] font-bold tnum">4.20k</div><div class="text-[9px] text-[#94a3b8]">Jarak</div></div>
+            <div><div id="watchStops" class="text-[11px] font-bold tnum">2</div><div class="text-[9px] text-[#94a3b8]">Transit</div></div>
+          </div>
+          <div class="flex items-center gap-1.5 mt-3">
+            <button id="watchBtnTransit" class="px-2.5 py-1 rounded-full bg-[#141b2d] border border-[#f97316]/60 text-[#f97316] text-[10px] font-bold">🚩 Transit</button>
+            <button id="watchBtnHr" class="px-2.5 py-1 rounded-full bg-[#fb7185]/20 border border-[#fb7185]/60 text-[#fb7185] text-[10px] font-bold">❤ ON</button>
+            <button id="watchBtnPause" class="w-7 h-7 rounded-full bg-[#334155] text-white text-[11px] font-bold flex items-center justify-center">⏸</button>
+          </div>
+        </div>
+
+        <div class="w-full bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs">
+          <div class="font-bold text-sm">Pembaruan Baru: Riwayat HR &amp; Auto-Hide</div>
+          <ul class="space-y-1.5 text-[var(--muted-foreground)] list-disc pl-4">
+            <li><b>Drawer ❤ BPM</b> kini menampilkan <b>Zona Detak Jantung</b> (Santai / Normal / Tinggi), <b>grafik BPM tersinkronisasi slider</b>, dan <b>daftar riwayat berstempel waktu</b> (ketuk baris untuk lompat ke momen tersebut!).</li>
+            <li><b>Auto-Hide saat Watch Terputus</b>: klik tombol <b>⌚ Watch: Terhubung</b> di atas untuk memutus simulasi Bluetooth — seluruh pill <b>❤ BPM</b>, badge monitoring di <i>Lacak Live</i>, dan drawer <b>riwayat BPM</b> langsung hilang otomatis.</li>
+            <li>Data detak jantung yang sudah terekam tetap tersimpan aman di database HP dan kembali muncul saat jam tersambung lagi.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WAYPOINTS = [
+      { lat: -6.8938, lon: 107.6129, spd: 28, alt: 720, hr: 88,  az: 12,  time: "07:05:00", addr: "Jl. Ir. H. Juanda · Tamansari · Bandung Wetan · Kota Bandung · Jawa Barat" },
+      { lat: -6.8891, lon: 107.6134, spd: 34, alt: 742, hr: 94,  az: 8,   time: "07:07:12", addr: "Jl. Ir. H. Juanda · Lebakgede · Coblong · Kota Bandung · Jawa Barat" },
+      { lat: -6.8842, lon: 107.6141, spd: 18, alt: 768, hr: 90,  az: 18,  time: "07:09:40", addr: "Jl. Simpang Dago · Dago · Coblong · Kota Bandung · Jawa Barat" },
+      { lat: -6.8788, lon: 107.6152, spd: 46, alt: 805, hr: 102, az: 22,  time: "07:11:08", addr: "Jl. Ir. H. Juanda Atas · Dago · Coblong · Kota Bandung · Jawa Barat" },
+      { lat: -6.8732, lon: 107.6171, spd: 52, alt: 845, hr: 106, az: 26,  time: "07:12:45", addr: "Jl. Raya Dago Pakar · Dago · Coblong · Kota Bandung · Jawa Barat" },
+      { lat: -6.8674, lon: 107.6195, spd: 0,  alt: 878, hr: 82,  az: 24,  time: "07:14:22", stop: "SPBU Dago Atas", addr: "Jl. Bukit Dago Utara I · Dago · Coblong · Kota Bandung · Jawa Barat" },
+      { lat: -6.8615, lon: 107.6219, spd: 42, alt: 922, hr: 104, az: 29,  time: "07:18:10", addr: "Jl. Pakar Barat · Ciburial · Cimenyan · Kab. Bandung · Jawa Barat" },
+      { lat: -6.8559, lon: 107.6248, spd: 58, alt: 968, hr: 112, az: 31,  time: "07:19:50", addr: "Jl. Raya Punclut · Ciumbuleuit · Cidadap · Kota Bandung · Jawa Barat" },
+      { lat: -6.8501, lon: 107.6261, spd: 68, alt: 1024, hr: 118, az: 4,  time: "07:21:14", addr: "Jl. Punclut · Pagerwangi · Lembang · Kab. Bandung Barat · Jawa Barat" },
+      { lat: -6.8442, lon: 107.6243, spd: 76, alt: 1075, hr: 124, az: 344, time: "07:22:32", addr: "Jl. Pagerwangi · Pagerwangi · Lembang · Kab. Bandung Barat · Jawa Barat" },
+      { lat: -6.8384, lon: 107.6227, spd: 55, alt: 1118, hr: 116, az: 350, time: "07:24:05", addr: "Jl. Bukit Raya · Pagerwangi · Lembang · Kab. Bandung Barat · Jawa Barat" },
+      { lat: -6.8325, lon: 107.6238, spd: 38, alt: 1148, hr: 109, az: 16,  time: "07:25:48", addr: "Jl. Maribaya · Langensari · Lembang · Kab. Bandung Barat · Jawa Barat" },
+      { lat: -6.8226, lon: 107.6232, spd: 82, alt: 1236, hr: 132, az: 336, time: "07:27:19", addr: "Jl. Raya Lembang · Lembang · Lembang · Kab. Bandung Barat · Jawa Barat" },
+      { lat: -6.8168, lon: 107.6184, spd: 0,  alt: 1280, hr: 79,  az: 300, time: "07:29:10", stop: "Warung Kopi Lembang", addr: "Jl. Kayu Ambon · Lembang · Lembang · Kab. Bandung Barat · Jawa Barat" },
+      { lat: -6.8142, lon: 107.6279, spd: 66, alt: 1284, hr: 114, az: 82,  time: "07:35:40", addr: "Jl. Grand Hotel · Lembang · Lembang · Kab. Bandung Barat · Jawa Barat" },
+      { lat: -6.8172, lon: 107.6416, spd: 32, alt: 1238, hr: 98,  az: 104, time: "07:38:14", addr: "Jl. Panorama · Cibogo · Lembang · Kab. Bandung Barat · Jawa Barat" }
+    ];
+
+    const BASEMAPS = [
+      { id: "dark", label: "Gelap", cls: "basemap-dark", attr: "© OpenStreetMap", road: "#23324a", grid: "rgba(148,163,184,0.08)" },
+      { id: "liberty", label: "Liberty", cls: "basemap-liberty", attr: "OpenFreeMap Liberty • © OSM", road: "#ffffff", grid: "rgba(148,163,184,0.22)" },
+      { id: "satellite", label: "Satelit", cls: "basemap-satellite", attr: "© Esri World Imagery", road: "#49574a", grid: "rgba(255,255,255,0.06)" },
+      { id: "light", label: "Terang", cls: "basemap-light", attr: "© OpenStreetMap", road: "#ffffff", grid: "rgba(100,116,139,0.16)" },
+      { id: "canvas", label: "Kanvas", cls: "basemap-canvas", attr: "Kanvas Offline", road: "#17233b", grid: "rgba(56,189,248,0.08)" }
+    ];
+
+    const SPEEDS = [0.5, 1, 2, 5, 10, 20, 40, 60, 100];
+    const TOTAL_DIST_KM = 11.82;
+    const TOTAL_DUR_SEC = 1694;
+    const MOTOR_MULT = { MATIC: 0.94, BEBEK: 1.08, SPORT: 1.0, TRAIL: 0.92, TOURING: 0.96 };
+    const COND_MULT = { PRIMA: 1.06, NORMAL: 1.0, BOROS: 0.87 };
+    const CC_BASE = { 110: 52, 125: 47, 150: 42, 250: 30, 500: 21 };
+
+    let state = {
+      watchConnected: true,
+      progress: 0.36,
+      playing: true,
+      speedIdx: 4,
+      basemapIdx: 0,
+      skipTransit: false,
+      activeDrawer: "hr", // Open HR History drawer immediately so user sees it right away!
+      hrEnabled: true,
+      motorType: "MATIC",
+      motorCc: 150,
+      motorCond: "NORMAL",
+      fuelPrice: 15950,
+      stopsCount: 2
+    };
+
+    function speedColor(spd) {
+      if (spd < 3) return "#f59e0b";
+      if (spd < 20) return "#ef4444";
+      if (spd < 40) return "#f59e0b";
+      if (spd < 60) return "#10b981";
+      if (spd < 80) return "#3b82f6";
+      return "#8b5cf6";
+    }
+    function hrZone(bpm) {
+      if (bpm < 95) return { label: "Santai", col: "#10b981" };
+      if (bpm <= 115) return { label: "Normal", col: "#f59e0b" };
+      return { label: "Tinggi", col: "#fb7185" };
+    }
+    function cardinal(deg) {
+      const dirs = ["U","TL","T","TG","S","BD","B","BL"];
+      return dirs[Math.floor((((deg % 360) + 360) % 360 + 22.5) / 45) % 8];
+    }
+    function formatClock(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+    }
+    function formatRp(n) { return "Rp " + Math.round(n).toLocaleString("id-ID"); }
+
+    function computeFuel() {
+      const baseKmL = Math.max(8, (CC_BASE[state.motorCc] || 42) * MOTOR_MULT[state.motorType] * COND_MULT[state.motorCond]);
+      const effKmL = baseKmL * 0.91;
+      const liters = TOTAL_DIST_KM / effKmL;
+      const cost = liters * state.fuelPrice;
+      const costPerKm = cost / TOTAL_DIST_KM;
+      const ecoScore = Math.min(100, Math.max(42, Math.round((effKmL / baseKmL - 0.55) / 0.55 * 100)));
+      return { baseKmL, effKmL, liters, cost, costPerKm, ecoScore };
+    }
+
+    function sampleAt(p) {
+      const scaled = Math.max(0, Math.min(1, p)) * (WAYPOINTS.length - 1);
+      const i = Math.min(WAYPOINTS.length - 2, Math.floor(scaled));
+      const t = scaled - i;
+      const a = WAYPOINTS[i], b = WAYPOINTS[i + 1];
+      return {
+        lat: a.lat + (b.lat - a.lat) * t,
+        lon: a.lon + (b.lon - a.lon) * t,
+        spd: a.stop ? 0 : a.spd + (b.spd - a.spd) * t,
+        alt: a.alt + (b.alt - a.alt) * t,
+        hr: Math.round(a.hr + (b.hr - a.hr) * t),
+        az: a.az,
+        addr: t < 0.5 ? a.addr : b.addr,
+        stop: a.stop || null,
+        idx: i
+      };
+    }
+
+    function drawMap(canvasId, cur, prog) {
+      const c = document.getElementById(canvasId);
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      const bm = BASEMAPS[state.basemapIdx];
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = bm.grid; ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      ctx.strokeStyle = bm.road; ctx.lineWidth = bm.id === "liberty" || bm.id === "light" ? 4 : 3;
+      ctx.beginPath(); ctx.moveTo(12, h * 0.72); ctx.quadraticCurveTo(w * 0.45, h * 0.55, w - 10, h * 0.25); ctx.stroke();
+
+      const lats = WAYPOINTS.map(p => p.lat), lons = WAYPOINTS.map(p => p.lon);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+      const padX = 48, padTop = 128, padBot = canvasId === "homeMapCanvas" ? 40 : (state.activeDrawer ? 355 : 210);
+      const drawW = w - padX * 2, drawH = Math.max(100, h - padTop - padBot);
+
+      const proj = (lat, lon) => ({
+        x: padX + ((lon - minLon) / (maxLon - minLon)) * drawW,
+        y: padTop + (1 - (lat - minLat) / (maxLat - minLat)) * drawH
+      });
+
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(2,6,23,0.72)"; ctx.lineWidth = 10;
+      ctx.beginPath();
+      WAYPOINTS.forEach((p, idx) => { const pt = proj(p.lat, p.lon); if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+      ctx.stroke();
+
+      const activeIdx = prog * (WAYPOINTS.length - 1);
+      for (let i = 0; i < WAYPOINTS.length - 1; i++) {
+        const p0 = proj(WAYPOINTS[i].lat, WAYPOINTS[i].lon);
+        const p1 = proj(WAYPOINTS[i + 1].lat, WAYPOINTS[i + 1].lon);
+        ctx.globalAlpha = i <= activeIdx ? 1 : 0.34;
+        ctx.strokeStyle = speedColor(WAYPOINTS[i].spd);
+        ctx.lineWidth = i <= activeIdx ? 5.5 : 4;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      const pin = (pt, bg, text) => {
+        ctx.fillStyle = "#0b1120"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(text, pt.x, pt.y + 0.5);
+      };
+      pin(proj(WAYPOINTS[0].lat, WAYPOINTS[0].lon), "#10b981", "S");
+      pin(proj(WAYPOINTS[WAYPOINTS.length - 1].lat, WAYPOINTS[WAYPOINTS.length - 1].lon), "#ef4444", "F");
+      pin(proj(WAYPOINTS[12].lat, WAYPOINTS[12].lon), "#8b5cf6", "⚡");
+      pin(proj(WAYPOINTS[5].lat, WAYPOINTS[5].lon), "#f97316", "1");
+      pin(proj(WAYPOINTS[13].lat, WAYPOINTS[13].lon), "#f97316", "2");
+
+      const rp = proj(cur.lat, cur.lon);
+      ctx.fillStyle = cur.spd < 3 ? "rgba(245,158,11,0.35)" : "rgba(56,189,248,0.35)";
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(rp.x, rp.y); ctx.rotate(cur.az * Math.PI / 180);
+      ctx.fillStyle = cur.spd < 3 ? "#f59e0b" : "#38bdf8"; ctx.strokeStyle = "#0b1120"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(7, 7); ctx.lineTo(0, 3); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSparkline(prog) {
+      const c = document.getElementById("sparkCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      const alts = WAYPOINTS.map(p => p.alt);
+      const minA = Math.min(...alts), maxA = Math.max(...alts);
+      ctx.beginPath();
+      alts.forEach((a, i) => {
+        const x = (i / (alts.length - 1)) * w;
+        const y = h - ((a - minA) / (maxA - minA)) * (h - 6) - 3;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#06b6d4"; ctx.lineWidth = 2; ctx.stroke();
+      const idx = Math.round(prog * (alts.length - 1));
+      const px = (idx / (alts.length - 1)) * w;
+      const py = h - ((alts[idx] - minA) / (maxA - minA)) * (h - 6) - 3;
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawHrGraph() {
+      const c = document.getElementById("hrHistoryCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      const hrs = WAYPOINTS.map(p => p.hr);
+      const minH = Math.min(...hrs) - 4, maxH = Math.max(...hrs) + 4;
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "rgba(251,113,133,0.42)");
+      grad.addColorStop(1, "rgba(251,113,133,0.02)");
+
+      ctx.beginPath();
+      hrs.forEach((v, i) => {
+        const x = (i / (hrs.length - 1)) * w;
+        const y = h - ((v - minH) / (maxH - minH)) * (h - 10) - 5;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fillStyle = grad; ctx.fill();
+
+      // Live scrubber line & dot
+      const sx = state.progress * w;
+      const sy = h - ((sampleAt(state.progress).hr - minH) / (maxH - minH)) * (h - 10) - 5;
+      ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fb7185"; ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function renderDrawer() {
+      const panel = document.getElementById("drawerPanel");
+      const hud = document.getElementById("cornerHudRow");
+      const title = document.getElementById("drawerTitle");
+      const body = document.getElementById("drawerBody");
+      const f = computeFuel();
+
+      if (!state.watchConnected && state.activeDrawer === "hr") {
+        state.activeDrawer = null;
+      }
+
+      document.querySelectorAll(".drawer-pill").forEach(btn => {
+        btn.classList.toggle("ring-2", btn.dataset.drawer === state.activeDrawer);
+        btn.classList.toggle("ring-white/40", btn.dataset.drawer === state.activeDrawer);
+      });
+
+      if (!state.activeDrawer) {
+        panel.classList.add("hidden");
+        hud.classList.remove("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+      hud.classList.add("hidden");
+
+      if (state.activeDrawer === "hr") {
+        title.textContent = "❤ Riwayat Detak Jantung (Galaxy Watch 8)";
+        const cur = sampleAt(state.progress);
+        const relaxed = Math.round(WAYPOINTS.filter(w => w.hr < 95).length / WAYPOINTS.length * 100);
+        const normal = Math.round(WAYPOINTS.filter(w => w.hr >= 95 && w.hr <= 115).length / WAYPOINTS.length * 100);
+        const high = 100 - relaxed - normal;
+        const rowsHtml = WAYPOINTS.map((w, idx) => {
+          const z = hrZone(w.hr);
+          const isCurrent = idx === cur.idx;
+          return `
+            <button data-jump="${idx / (WAYPOINTS.length - 1)}" class="hr-jump w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] ${isCurrent ? 'bg-[#fb7185]/20 border border-[#fb7185]/60' : 'bg-[#1b2742] hover:bg-[#24324d]'} transition">
+              <span class="text-[#cbd5e1] tnum">${w.time} WIB</span>
+              <span class="text-[#64748b] tnum">${w.spd} km/j</span>
+              <span class="font-bold tnum" style="color:${z.col}">❤ ${w.hr} bpm • ${z.label}</span>
+            </button>`;
+        }).join("");
+
+        body.innerHTML = `
+          <div class="grid grid-cols-4 gap-1 text-center mb-1.5">
+            <div class="bg-[#1b2742] rounded-lg p-1"><div class="font-bold text-[#fb7185] tnum">${cur.hr}</div><div class="text-[9px] text-[#94a3b8]">Kini</div></div>
+            <div class="bg-[#1b2742] rounded-lg p-1"><div class="font-bold text-white tnum">104</div><div class="text-[9px] text-[#94a3b8]">Rata²</div></div>
+            <div class="bg-[#1b2742] rounded-lg p-1"><div class="font-bold text-[#ef4444] tnum">132</div><div class="text-[9px] text-[#94a3b8]">Maks</div></div>
+            <div class="bg-[#1b2742] rounded-lg p-1"><div class="font-bold text-[#10b981] tnum">79</div><div class="text-[9px] text-[#94a3b8]">Min</div></div>
+          </div>
+          <div class="h-2 rounded-full overflow-hidden flex bg-[#1e293b]">
+            <div class="bg-[#10b981]" style="width:${relaxed}%"></div>
+            <div class="bg-[#f59e0b]" style="width:${normal}%"></div>
+            <div class="bg-[#fb7185]" style="width:${high}%"></div>
+          </div>
+          <div class="flex justify-between text-[9px] mt-0.5 mb-1.5">
+            <span class="text-[#10b981]">Santai ${relaxed}%</span>
+            <span class="text-[#f59e0b]">Normal ${normal}%</span>
+            <span class="text-[#fb7185]">Tinggi ${high}%</span>
+          </div>
+          <canvas id="hrHistoryCanvas" width="290" height="58" class="w-full rounded-lg bg-[#1b2742] block mb-1.5"></canvas>
+          <div class="text-[10px] font-semibold text-[#cbd5e1] mb-1">Riwayat Selama Perjalanan (ketuk untuk lompat)</div>
+          <div class="space-y-1 max-h-[82px] overflow-y-auto no-scrollbar">${rowsHtml}</div>
+        `;
+        drawHrGraph();
+        body.querySelectorAll(".hr-jump").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.playing = false;
+            state.progress = parseFloat(btn.dataset.jump);
+            updateAll();
+          });
+        });
+      } else if (state.activeDrawer === "eco") {
+        title.textContent = "⛽ Analisis Eco Riding & BBM (Opsi B)";
+        body.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xl font-extrabold text-[#10b981] tnum">${formatRp(f.cost)}</div>
+              <div class="text-[11px] text-[#94a3b8] tnum">${f.liters.toFixed(2)} L • ${formatRp(f.costPerKm)}/km • ${f.effKmL.toFixed(1)} km/L</div>
+            </div>
+            <div class="px-2.5 py-1 rounded-xl bg-[#10b981]/20 text-center">
+              <div class="text-base font-extrabold text-white tnum">${f.ecoScore}</div>
+              <div class="text-[10px] font-semibold text-[#10b981]">Efisien</div>
+            </div>
+          </div>
+          <div class="mt-2 h-2.5 rounded-full overflow-hidden flex bg-[#1e293b]">
+            <div class="bg-[#ef4444]" style="width:14%"></div>
+            <div class="bg-[#10b981]" style="width:48%"></div>
+            <div class="bg-[#8b5cf6]" style="width:24%"></div>
+            <div class="bg-[#f59e0b]" style="width:14%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] mt-1">
+            <span class="text-[#ef4444]">Macet 14%</span>
+            <span class="text-[#10b981]">Irit 48%</span>
+            <span class="text-[#8b5cf6]">Cepat 24%</span>
+            <span class="text-[#f59e0b]">Tanjak 14%</span>
+          </div>
+          <div class="mt-2 bg-[#1b2742] rounded-lg px-2 py-1.5 text-[10px] text-[#cbd5e1]">
+            ${state.motorType} · ${state.motorCc}cc · ${state.motorCond} — Pertamax ${formatRp(state.fuelPrice)}/L (2026-12)
+          </div>`;
+      } else if (state.activeDrawer === "elev") {
+        title.textContent = "⛰ Profil Ketinggian & Tanjakan";
+        body.innerHTML = `
+          <div class="grid grid-cols-4 gap-1 text-center mb-2">
+            <div class="bg-[#1b2742] rounded-lg p-1.5"><div class="font-bold text-[#10b981] tnum">+592 m</div><div class="text-[10px] text-[#94a3b8]">Naik</div></div>
+            <div class="bg-[#1b2742] rounded-lg p-1.5"><div class="font-bold text-[#f97316] tnum">-74 m</div><div class="text-[10px] text-[#94a3b8]">Turun</div></div>
+            <div class="bg-[#1b2742] rounded-lg p-1.5"><div class="font-bold text-[#cbd5e1] tnum">720 m</div><div class="text-[10px] text-[#94a3b8]">Min</div></div>
+            <div class="bg-[#1b2742] rounded-lg p-1.5"><div class="font-bold text-[#06b6d4] tnum">1298 m</div><div class="text-[10px] text-[#94a3b8]">Maks</div></div>
+          </div>`;
+      } else if (state.activeDrawer === "zone") {
+        title.textContent = "🎨 Zona Kecepatan Jalur";
+        body.innerHTML = `
+          <div class="space-y-1">
+            <div class="bg-[#1b2742] rounded-lg px-2 py-1 flex justify-between"><span class="text-[#ef4444]">● Macet (&lt;20 km/j)</span><span class="tnum">14% • 1.6 km</span></div>
+            <div class="bg-[#1b2742] rounded-lg px-2 py-1 flex justify-between"><span class="text-[#10b981]">● Lancar (40–60 km/j)</span><span class="tnum">48% • 5.7 km</span></div>
+            <div class="bg-[#1b2742] rounded-lg px-2 py-1 flex justify-between"><span class="text-[#3b82f6]">● Cepat (60–80 km/j)</span><span class="tnum">28% • 3.3 km</span></div>
+            <div class="bg-[#1b2742] rounded-lg px-2 py-1 flex justify-between"><span class="text-[#8b5cf6]">● Tinggi (≥80 km/j)</span><span class="tnum">10% • 1.2 km</span></div>
+          </div>`;
+      } else if (state.activeDrawer === "transit") {
+        title.textContent = `🏁 Titik Transit (${state.stopsCount})`;
+        body.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="bg-[#1b2742] rounded-lg px-2.5 py-1.5"><div class="font-bold text-white">#1 SPBU Dago Atas</div><div class="text-[10px] text-[#f97316]">SPBU • 3m 30d • 07:14 WIB</div></div>
+            <div class="bg-[#1b2742] rounded-lg px-2.5 py-1.5"><div class="font-bold text-white">#2 Warung Kopi Lembang</div><div class="text-[10px] text-[#f97316]">ISTIRAHAT • 6m 15d • 07:29 WIB</div></div>
+          </div>`;
+      }
+    }
+
+    function updateAll() {
+      const s = sampleAt(state.progress);
+      const col = speedColor(s.spd);
+      const elapsedSec = Math.round(state.progress * TOTAL_DUR_SEC);
+      const distKm = state.progress * TOTAL_DIST_KM;
+      const clockBaseSec = 7 * 3600 + 5 * 60 + elapsedSec;
+      const hh = String(Math.floor(clockBaseSec / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((clockBaseSec % 3600) / 60)).padStart(2, "0");
+      const ss = String(clockBaseSec % 60).padStart(2, "0");
+
+      // Watch connection gating across ALL phone screens!
+      const toggleBtn = document.getElementById("btnToggleWatchConn");
+      toggleBtn.textContent = state.watchConnected ? "⌚ Watch: Terhubung" : "⌚ Watch: Terputus";
+      toggleBtn.className = state.watchConnected
+        ? "px-3 py-1.5 rounded-lg font-bold bg-[#10b981]/20 border border-[#10b981] text-[#10b981] transition"
+        : "px-3 py-1.5 rounded-lg font-bold bg-[#ef4444]/15 border border-[#ef4444]/60 text-[#fca5a5] transition";
+
+      document.getElementById("hudBpmWrap").classList.toggle("hidden", !state.watchConnected || !state.hrEnabled);
+      document.getElementById("pillHr").classList.toggle("hidden", !state.watchConnected);
+      document.getElementById("homeBpmBadge").classList.toggle("hidden", !state.watchConnected || !state.hrEnabled);
+      document.getElementById("setWatchStatus").textContent = state.watchConnected ? "✓ Terhubung: Galaxy Watch 8" : "○ Terputus — HR disembunyikan";
+      document.getElementById("setWatchStatus").className = state.watchConnected
+        ? "bg-[#10b981]/15 rounded-lg px-2 py-1 text-[11px] text-[#10b981] font-semibold"
+        : "bg-[#f59e0b]/15 rounded-lg px-2 py-1 text-[11px] text-[#fde68a] font-semibold";
+      document.getElementById("watchFrame").style.opacity = state.watchConnected ? "1" : "0.42";
+
+      document.getElementById("dialSpeed").textContent = Math.round(s.spd);
+      document.getElementById("dialUnit").style.color = col;
+      document.getElementById("dialArc").setAttribute("stroke", col);
+      const ratio = Math.min(1, s.spd / 100);
+      document.getElementById("dialArc").setAttribute("stroke-dashoffset", String(198 * (1 - ratio)));
+      document.getElementById("dialNeedle").setAttribute("transform", `rotate(${-130 + ratio * 260} 50 50)`);
+      document.getElementById("hudDist").textContent = `${distKm.toFixed(2).replace(".", ",")} km`;
+      document.getElementById("hudTime").textContent = formatClock(elapsedSec);
+      document.getElementById("hudBpm").textContent = `${s.hr} BPM`;
+      document.getElementById("sparkAlt").textContent = Math.round(s.alt);
+      document.getElementById("elevTopText").textContent = `${Math.round(s.alt)} mdpl`;
+      document.getElementById("azimuthText").textContent = `${s.az}° ${cardinal(s.az)}`;
+      document.getElementById("compassNeedle").setAttribute("transform", `rotate(${s.az} 14 14)`);
+      document.getElementById("timemarkClock").textContent = `${hh}:${mm}:${ss} WIB`;
+      document.getElementById("timemarkCoord").textContent = `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)} ⧉`;
+      document.getElementById("fullAddress").textContent = s.addr;
+      document.getElementById("timeSlider").value = Math.round(state.progress * 1000);
+      document.getElementById("btnPlay").textContent = state.playing ? "⏸" : "▶";
+      document.getElementById("btnSpeed").textContent = `${SPEEDS[state.speedIdx]}x`;
+
+      document.getElementById("homeSpeed").textContent = Math.round(s.spd);
+      document.getElementById("homeSpeed").style.color = col;
+      document.getElementById("homeDuration").textContent = formatClock(elapsedSec);
+      document.getElementById("homeDist").textContent = `${distKm.toFixed(2)}k`;
+      document.getElementById("homeStops").textContent = state.stopsCount;
+      document.getElementById("homeAzimuth").textContent = `${s.az}° ${cardinal(s.az)}`;
+      document.getElementById("homeAlt").textContent = `${Math.round(s.alt)} mdpl`;
+      document.getElementById("homeBpmBadge").textContent = `❤ ${s.hr} BPM`;
+      document.getElementById("homeStatusLabel").textContent = state.playing ? (s.stop ? "TRANSIT" : "MEREKAM") : "DIJEDA";
+
+      document.getElementById("watchClock").textContent = `${hh}:${mm}`;
+      document.getElementById("watchSpeed").textContent = state.watchConnected ? Math.round(s.spd) : "--";
+      document.getElementById("watchSpeed").style.color = state.watchConnected ? col : "#64748b";
+      document.getElementById("watchDur").textContent = formatClock(elapsedSec);
+      document.getElementById("watchDist").textContent = `${distKm.toFixed(2)}k`;
+      document.getElementById("watchStops").textContent = state.stopsCount;
+      document.getElementById("watchBpmPill").textContent = state.hrEnabled ? `❤ ${s.hr} BPM` : "❤ OFF";
+      document.getElementById("watchBtnHr").textContent = state.hrEnabled ? "❤ ON" : "❤ OFF";
+      document.getElementById("watchBtnPause").textContent = state.playing ? "⏸" : "▶";
+      document.getElementById("watchStatusPill").textContent = !state.watchConnected ? "○ HP TERPUTUS" : (!state.playing ? "DIJEDA" : (s.stop ? "TRANSIT" : "MEREKAM • HEMAT"));
+
+      const f = computeFuel();
+      document.getElementById("setPreviewKml").textContent = `Basis efisiensi: ${f.baseKmL.toFixed(1).replace(".", ",")} km/L (disesuaikan kecepatan & tanjakan)`;
+
+      renderDrawer();
+      drawMap("routeCanvas", s, state.progress);
+      drawMap("homeMapCanvas", s, state.progress);
+      drawSparkline(state.progress);
+    }
+
+    document.getElementById("btnToggleWatchConn").addEventListener("click", () => {
+      state.watchConnected = !state.watchConnected;
+      if (!state.watchConnected && state.activeDrawer === "hr") {
+        state.activeDrawer = null;
+      }
+      updateAll();
+    });
+    document.getElementById("timeSlider").addEventListener("input", e => { state.playing = false; state.progress = e.target.value / 1000; updateAll(); });
+    document.getElementById("btnPlay").addEventListener("click", () => { state.playing = !state.playing; updateAll(); });
+    document.getElementById("btnSpeed").addEventListener("click", () => { state.speedIdx = (state.speedIdx + 1) % SPEEDS.length; updateAll(); });
+    document.getElementById("btnSkipTransit").addEventListener("click", e => {
+      state.skipTransit = !state.skipTransit;
+      e.target.classList.toggle("border-[#f97316]", state.skipTransit);
+      e.target.classList.toggle("text-[#f97316]", state.skipTransit);
+    });
+    document.getElementById("btnBasemapCycle").addEventListener("click", () => {
+      state.basemapIdx = (state.basemapIdx + 1) % BASEMAPS.length;
+      const bm = BASEMAPS[state.basemapIdx];
+      document.getElementById("mapBg").className = `absolute inset-0 transition-colors duration-300 ${bm.cls}`;
+      document.getElementById("basemapLabel").textContent = bm.label;
+      document.getElementById("attributionTag").textContent = bm.attr;
+      updateAll();
+    });
+    document.getElementById("btnSparkline").addEventListener("click", () => { state.activeDrawer = state.activeDrawer === "elev" ? null : "elev"; updateAll(); });
+    document.getElementById("btnCloseDrawer").addEventListener("click", () => { state.activeDrawer = null; updateAll(); });
+    document.querySelectorAll(".drawer-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.drawer === "hr" && !state.watchConnected) return;
+        state.activeDrawer = state.activeDrawer === btn.dataset.drawer ? null : btn.dataset.drawer;
+        updateAll();
+      });
+    });
+
+    const modes = { Replay: "screenReplay", Home: "screenHome", Settings: "screenSettings" };
+    Object.keys(modes).forEach(m => {
+      document.getElementById("btnMode" + m).addEventListener("click", () => {
+        Object.values(modes).forEach(id => document.getElementById(id).classList.add("hidden"));
+        document.getElementById(modes[m]).classList.remove("hidden");
+        Object.keys(modes).forEach(k => {
+          const b = document.getElementById("btnMode" + k);
+          b.className = k === m
+            ? "px-3 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition"
+            : "px-3 py-1.5 rounded-lg font-semibold bg-[var(--sidebar)] border border-[var(--border)] text-[var(--foreground)] transition";
+        });
+        updateAll();
+      });
+    });
+
+    document.getElementById("watchBtnHr").addEventListener("click", () => { state.hrEnabled = !state.hrEnabled; updateAll(); });
+    document.getElementById("watchBtnPause").addEventListener("click", () => { state.playing = !state.playing; updateAll(); });
+    document.getElementById("watchBtnTransit").addEventListener("click", () => { state.stopsCount++; updateAll(); });
+    document.getElementById("homeBtnTransit").addEventListener("click", () => { state.stopsCount++; updateAll(); });
+    document.getElementById("homeBtnPause").addEventListener("click", () => { state.playing = !state.playing; updateAll(); });
+
+    document.querySelectorAll(".set-motor").forEach(b => b.addEventListener("click", () => {
+      state.motorType = b.dataset.motor;
+      document.querySelectorAll(".set-motor").forEach(x => x.className = x === b ? "set-motor px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#f97316] text-white" : "set-motor px-2 py-1 rounded-lg text-[11px] font-medium bg-[#1b2742] text-[#cbd5e1]");
+      updateAll();
+    }));
+    document.querySelectorAll(".set-cc").forEach(b => b.addEventListener("click", () => {
+      state.motorCc = Number(b.dataset.cc);
+      document.querySelectorAll(".set-cc").forEach(x => x.className = x === b ? "set-cc px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#06b6d4] text-[#042f2e]" : "set-cc px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]");
+      updateAll();
+    }));
+    document.querySelectorAll(".set-cond").forEach(b => b.addEventListener("click", () => {
+      state.motorCond = b.dataset.cond;
+      document.querySelectorAll(".set-cond").forEach(x => x.className = x === b ? "set-cond px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#06b6d4] text-[#042f2e]" : "set-cond px-2 py-1 rounded-lg text-[11px] bg-[#1b2742] text-[#cbd5e1]");
+      updateAll();
+    }));
+
+    setInterval(() => {
+      if (!state.playing) return;
+      state.progress += 0.0014 * Math.min(25, SPEEDS[state.speedIdx]);
+      if (state.skipTransit && sampleAt(state.progress).stop) state.progress += 0.045;
+      if (state.progress >= 1) state.progress = 0;
+      updateAll();
+    }, 120);
+
+    updateAll();
+  </script>
+</body>
+</html>

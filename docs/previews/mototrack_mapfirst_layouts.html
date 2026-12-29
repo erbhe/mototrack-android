@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MotoTrack v1.3 — 3 Opsi Layout Map-First</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tnum { font-variant-numeric: tabular-nums; }
+    svg text { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .glass {
+      background: rgba(11, 17, 32, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #F8FAFC;
+    }
+    .glass-soft {
+      background: rgba(15, 23, 42, 0.66);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #F8FAFC;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-5xl mx-auto space-y-4">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">3 Opsi Layout Map-First — MotoTrack v1.3</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Fokus utama ke Peta · Kartu mengambang transparan · Eco BBM (Opsi B) di Drawer
+        </p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="globalPlayBtn" type="button" class="text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer" style="background:#F97316; color:#FFFFFF;">
+          ❚❚ Pause Animasi
+        </button>
+        <select id="globalBasemap" aria-label="Pilih Basemap" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+          <option value="osm-dark" selected>OSM Gelap (Default)</option>
+          <option value="liberty">OpenFreeMap Liberty</option>
+          <option value="satellite">Satelit</option>
+          <option value="osm-light">OSM Terang</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Layout Option Selector Tabs -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <button data-layout="1" class="layout-tab text-left rounded-xl p-3 border cursor-pointer transition-all">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold">OPSI 1 · Cockpit Mengambang</span>
+          <span class="text-xs font-bold px-1.5 py-0.5 rounded" style="background:rgba(16,185,129,0.16); color:#10B981;">~72% Peta</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">
+          3-Dial Speedometer + Slider mengambang transparan di atas peta penuh; Eco BBM &amp; Elevasi di drawer tarik bawah.
+        </div>
+      </button>
+
+      <button data-layout="2" class="layout-tab text-left rounded-xl p-3 border cursor-pointer transition-all">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold">OPSI 2 · Perimeter Bersih</span>
+          <span class="text-xs font-bold px-1.5 py-0.5 rounded" style="background:rgba(6,182,212,0.16); color:#06B6D4;">~80% Peta</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">
+          Tengah peta 100% kosong! Dial kecepatan di pojok kiri-bawah, jarak/waktu/elevasi ringkas, alamat tepat di bawah slider.
+        </div>
+      </button>
+
+      <button data-layout="3" class="layout-tab text-left rounded-xl p-3 border cursor-pointer transition-all">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold">OPSI 3 · Sinematik + Rekam</span>
+          <span class="text-xs font-bold px-1.5 py-0.5 rounded" style="background:rgba(249,115,22,0.16); color:#F97316;">~76–92% Peta</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">
+          Ada tombol <strong>Mode Bersih (Fullscreen ⛶)</strong> untuk menyembunyikan dock saat nonton replay / rekam layar!
+        </div>
+      </button>
+    </div>
+
+    <!-- Main Interactive Showcase -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Phone Mockup Column -->
+      <div class="lg:col-span-6 flex justify-center">
+        <div class="relative w-full max-w-[375px] h-[680px] rounded-[28px] border-4 border-[var(--border)] bg-[#0B1120] overflow-hidden shadow-2xl select-none">
+
+          <!-- 100% FULL-BLEED MAP CANVAS -->
+          <canvas id="phoneMap" class="absolute inset-0 w-full h-full block"></canvas>
+
+          <!-- TOP FLOATING OVERLAYS -->
+          <div class="absolute top-0 inset-x-0 p-2.5 space-y-1.5 z-20 pointer-events-none">
+            <!-- Row 1: Title + Basemap chip + Optional Fullscreen btn -->
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+              <div class="glass rounded-full px-2.5 py-1.5 flex items-center gap-2 flex-1 min-w-0">
+                <span class="text-xs font-bold">←</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold truncate">Sunmori Bandung – Lembang</div>
+                </div>
+                <span id="topBasemapChip" class="shrink-0 text-xs font-bold px-1.5 py-0.5 rounded-full" style="background:rgba(16,185,129,0.22); color:#34D399;">
+                  OSM Gelap
+                </span>
+              </div>
+
+              <button id="cinemaToggleBtn" type="button" class="hidden glass rounded-full w-9 h-9 flex items-center justify-center text-sm font-bold cursor-pointer shrink-0" title="Mode Layar Penuh">
+                ⛶
+              </button>
+            </div>
+
+            <!-- Row 2: Admin Address Pill (Top-Left) + Azimuth Compass & Elevation (Top-Right) -->
+            <div class="flex items-start justify-between gap-1.5 pointer-events-auto">
+              <div id="floatingAddrPill" class="glass-soft rounded-xl px-2.5 py-1.5 max-w-[60%]">
+                <div class="flex items-center gap-1 text-xs font-bold truncate">
+                  <span style="color:#F97316;">📍</span>
+                  <span id="floatKelKec" class="truncate">Kel. Dago, Kec. Coblong</span>
+                </div>
+                <div id="floatKotaProv" class="text-xs truncate" style="color:#CBD5E1;">
+                  Kota Bandung, Jawa Barat
+                </div>
+              </div>
+
+              <div class="glass-soft rounded-xl px-2 py-1 flex items-center gap-1.5 ml-auto shrink-0">
+                <svg viewBox="0 0 36 36" class="w-7 h-7 shrink-0">
+                  <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+                  <text x="18" y="9" text-anchor="middle" fill="#F97316" font-size="8" font-weight="800">U</text>
+                  <g id="mapCompassNeedle" transform="rotate(15 18 18)">
+                    <polygon points="18,6 21.5,18 18,15.5 14.5,18" fill="#38BDF8" />
+                    <polygon points="18,30 20.5,18 18,20.5 15.5,18" fill="#64748B" />
+                  </g>
+                  <circle cx="18" cy="18" r="2" fill="#FFFFFF" />
+                </svg>
+                <div class="leading-tight">
+                  <div id="mapAzimuthText" class="text-xs font-bold tnum">015° U</div>
+                  <div id="mapElevText" class="text-xs tnum" style="color:#34D399;">910 mdpl</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT-EDGE FLOATING MAP ACTIONS (Options 2 & 3) -->
+          <div id="rightActionRail" class="hidden absolute right-2.5 top-[128px] z-20 flex flex-col gap-1.5">
+            <button type="button" class="glass w-8 h-8 rounded-full flex items-center justify-center text-xs" title="Ikuti Motor">◎</button>
+            <button type="button" class="glass w-8 h-8 rounded-full flex items-center justify-center text-xs" title="Snap OSRM" style="color:#34D399;">✦</button>
+          </div>
+
+          <!-- BOTTOM FLOATING HUD + DOCK -->
+          <div class="absolute bottom-0 inset-x-0 z-20 flex flex-col">
+
+            <!-- Active Transit Floating Toast -->
+            <div id="transitToast" class="hidden mx-2.5 mb-1.5 px-3 py-1.5 rounded-xl flex items-center justify-between text-xs font-bold"
+                 style="background:rgba(124,45,18,0.92); color:#FFF; border:1px solid #F97316;">
+              <span id="transitToastLabel" class="truncate">🏁 TRANSIT: SPBU Dago Atas</span>
+              <span id="transitToastDur" class="shrink-0 tnum" style="color:#FDBA74;">3m 30d</span>
+            </div>
+
+            <!-- OPTIONS 1 & 3: FLOATING 3-DIAL SPEEDOMETER -->
+            <div id="tripleGaugeRow" class="mx-2.5 mb-1.5 grid grid-cols-3 gap-1.5">
+              <!-- Jarak Gauge -->
+              <div class="glass rounded-xl p-1 flex flex-col items-center">
+                <svg viewBox="0 0 112 80" class="w-full max-w-[96px] h-auto">
+                  <path d="M 15 65 A 42 42 0 1 1 97 65" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="7.5" stroke-linecap="round" />
+                  <path id="v1DistArc" d="M 15 65 A 42 42 0 1 1 97 65" fill="none" stroke="#10B981" stroke-width="7.5" stroke-linecap="round" />
+                  <text id="v1DistVal" x="56" y="49" text-anchor="middle" fill="#FFF" font-size="18" font-weight="800" class="tnum">0.00</text>
+                  <text x="56" y="68" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="600">km</text>
+                </svg>
+              </div>
+              <!-- Speed Hero Gauge -->
+              <div class="glass rounded-xl p-1 flex flex-col items-center" style="border-color:rgba(249,115,22,0.48);">
+                <svg viewBox="0 0 120 84" class="w-full max-w-[106px] h-auto">
+                  <path d="M 16 69 A 46 46 0 1 1 104 69" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="9" stroke-linecap="round" />
+                  <path id="v1SpdArc" d="M 16 69 A 46 46 0 1 1 104 69" fill="none" stroke="#10B981" stroke-width="9" stroke-linecap="round" />
+                  <g id="v1Needle" transform="rotate(-125 60 50)">
+                    <line x1="60" y1="50" x2="60" y2="14" stroke="#F97316" stroke-width="2.8" stroke-linecap="round" />
+                  </g>
+                  <circle cx="60" cy="50" r="4" fill="#FFF" />
+                  <text id="v1SpdVal" x="60" y="69" text-anchor="middle" fill="#FFF" font-size="20" font-weight="800" class="tnum">0</text>
+                  <text x="60" y="82" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="600">km/j</text>
+                </svg>
+              </div>
+              <!-- Waktu Gauge -->
+              <div class="glass rounded-xl p-1 flex flex-col items-center">
+                <svg viewBox="0 0 112 80" class="w-full max-w-[96px] h-auto">
+                  <path d="M 15 65 A 42 42 0 1 1 97 65" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="7.5" stroke-linecap="round" />
+                  <path id="v1TimeArc" d="M 15 65 A 42 42 0 1 1 97 65" fill="none" stroke="#06B6D4" stroke-width="7.5" stroke-linecap="round" />
+                  <text id="v1TimeVal" x="56" y="49" text-anchor="middle" fill="#FFF" font-size="17" font-weight="800" class="tnum">00:00</text>
+                  <text x="56" y="68" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="600">waktu</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- OPTION 2: PERIMETER CORNER DIAL + STACKED PILLS + MINI ELEV SPARKLINE -->
+            <div id="cornerHudRow" class="hidden mx-2.5 mb-2 flex items-end justify-between gap-2 pointer-events-none">
+              <div class="glass rounded-2xl p-2 flex items-center gap-2.5 pointer-events-auto">
+                <svg viewBox="0 0 100 84" class="w-[74px] h-auto shrink-0">
+                  <path d="M 14 66 A 38 38 0 1 1 86 66" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8" stroke-linecap="round" />
+                  <path id="v2SpdArc" d="M 14 66 A 38 38 0 1 1 86 66" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" />
+                  <g id="v2Needle" transform="rotate(-125 50 48)">
+                    <line x1="50" y1="48" x2="50" y2="16" stroke="#F97316" stroke-width="2.8" stroke-linecap="round" />
+                  </g>
+                  <circle cx="50" cy="48" r="3.5" fill="#FFF" />
+                  <text id="v2SpdVal" x="50" y="67" text-anchor="middle" fill="#FFF" font-size="18" font-weight="800" class="tnum">0</text>
+                  <text x="50" y="81" text-anchor="middle" fill="#94A3B8" font-size="12">km/j</text>
+                </svg>
+                <div class="space-y-1 pr-1 leading-tight tnum">
+                  <div>
+                    <div class="text-xs" style="color:#94A3B8;">Jarak</div>
+                    <div id="v2DistVal" class="text-xs font-extrabold" style="color:#34D399;">0.00 km</div>
+                  </div>
+                  <div>
+                    <div class="text-xs" style="color:#94A3B8;">Waktu</div>
+                    <div id="v2TimeVal" class="text-xs font-extrabold" style="color:#22D3EE;">00:00</div>
+                  </div>
+                </div>
+              </div>
+
+              <button id="miniSparkBtn" type="button" class="glass rounded-xl p-1.5 pointer-events-auto cursor-pointer text-left">
+                <div class="text-xs font-bold flex items-center justify-between gap-2 mb-0.5">
+                  <span style="color:#34D399;">Elev</span>
+                  <span id="v2ElevVal" class="tnum">910m</span>
+                </div>
+                <canvas id="miniElevCanvas" class="w-[86px] h-[28px] block"></canvas>
+              </button>
+            </div>
+
+            <!-- OPTION 3: COMPACT ELEVATION SPARKLINE STRIP -->
+            <div id="v3SparkBar" class="hidden mx-2.5 mb-1.5 glass rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+              <div class="text-xs font-bold shrink-0" style="color:#34D399;">⛰️ <span id="v3ElevVal" class="tnum">910 mdpl</span></div>
+              <canvas id="v3ElevCanvas" class="flex-1 h-[24px] block"></canvas>
+            </div>
+
+            <!-- COMPACT BOTTOM DOCK + COLLAPSIBLE DRAWER -->
+            <div id="bottomDock" class="rounded-t-2xl px-3 pt-1.5 pb-2.5 space-y-1.5"
+                 style="background:rgba(11,17,32,0.94); border-top:1px solid rgba(255,255,255,0.12); color:#F8FAFC;">
+
+              <button id="drawerToggleBtn" type="button" class="w-full flex flex-col items-center cursor-pointer py-0.5" aria-label="Buka atau tutup drawer">
+                <span class="w-9 h-1 rounded-full" style="background:rgba(148,163,184,0.45);"></span>
+              </button>
+
+              <!-- Timemark Slider Row -->
+              <div class="flex items-center gap-2">
+                <button id="phonePlayBtn" type="button" class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold cursor-pointer"
+                        style="background:#F97316; color:#FFF;">❚❚</button>
+
+                <div class="relative flex-1 min-w-0 pt-1.5">
+                  <div class="absolute inset-x-1 top-0 h-1.5 pointer-events-none">
+                    <span title="Transit #1" class="absolute w-1.5 h-1.5 rounded-sm -translate-x-1/2" style="left:26%; background:#F97316;"></span>
+                    <span title="Transit #2" class="absolute w-1.5 h-1.5 rounded-sm -translate-x-1/2" style="left:60%; background:#F97316;"></span>
+                    <span title="Top Speed" class="absolute w-1.5 h-1.5 rounded-sm -translate-x-1/2" style="left:82%; background:#8B5CF6;"></span>
+                  </div>
+                  <input id="phoneScrubber" type="range" min="0" max="1000" value="380" class="w-full accent-[#F97316] cursor-pointer block" />
+                </div>
+
+                <select id="phoneSpeed" aria-label="Kecepatan animasi" class="shrink-0 rounded-lg text-xs font-bold px-1.5 py-1 cursor-pointer tnum"
+                        style="background:#1E293B; color:#F97316; border:1px solid #334155;">
+                  <option value="0.5">0.5x</option>
+                  <option value="1">1x</option>
+                  <option value="5">5x</option>
+                  <option value="10">10x</option>
+                  <option value="20">20x</option>
+                  <option value="50" selected>50x</option>
+                  <option value="100">100x</option>
+                </select>
+              </div>
+
+              <!-- Clock + Coordinate + Skip Transit -->
+              <div class="flex items-center justify-between gap-1 text-xs tnum">
+                <span class="font-bold shrink-0" id="dockClock">07:25:40 WIB</span>
+                <span class="font-mono truncate" style="color:#94A3B8;" id="dockCoord">-6.8540, 107.6248</span>
+                <label class="flex items-center gap-1 cursor-pointer shrink-0" style="color:#CBD5E1;">
+                  <input id="dockSkipTransit" type="checkbox" class="accent-[#F97316]" />
+                  <span>Skip</span>
+                </label>
+              </div>
+
+              <!-- Option 2 Admin Address Bar directly below Time Slider -->
+              <div id="dockAddrBar" class="rounded-lg px-2 py-1 text-xs flex items-center gap-1.5"
+                   style="background:#131C31; border:1px solid #283552;">
+                <span style="color:#F97316;">📍</span>
+                <span id="dockAddrText" class="truncate font-medium">Kel. Ciumbuleuit · Kec. Cidadap · Kota Bandung · Jawa Barat</span>
+              </div>
+
+              <!-- 4 Quick Drawer Pills -->
+              <div class="grid grid-cols-4 gap-1 pt-0.5">
+                <button data-drawer-tab="eco" class="drawer-pill text-xs font-bold py-1.5 rounded-lg cursor-pointer" style="background:#1E293B; color:#34D399;">⛽ Eco</button>
+                <button data-drawer-tab="elev" class="drawer-pill text-xs font-bold py-1.5 rounded-lg cursor-pointer" style="background:#1E293B; color:#38BDF8;">⛰️ Elev</button>
+                <button data-drawer-tab="zona" class="drawer-pill text-xs font-bold py-1.5 rounded-lg cursor-pointer" style="background:#1E293B; color:#FDBA74;">🎨 Zona</button>
+                <button data-drawer-tab="transit" class="drawer-pill text-xs font-bold py-1.5 rounded-lg cursor-pointer" style="background:#1E293B; color:#CBD5E1;">🏁 Stop</button>
+              </div>
+
+              <!-- Collapsible Drawer Content -->
+              <div id="drawerBody" class="hidden pt-2 mt-1 border-t border-[#283552] space-y-2">
+                <div class="flex items-center justify-between">
+                  <span id="drawerTitle" class="text-xs font-bold" style="color:#34D399;">⛽ Analisis Eco Riding (Opsi B)</span>
+                  <button id="closeDrawerBtn" type="button" class="text-xs font-bold px-2 py-0.5 rounded cursor-pointer" style="background:#1E293B; color:#94A3B8;">
+                    Tutup ✕
+                  </button>
+                </div>
+
+                <!-- Eco BBM (Option B) -->
+                <div id="tab-eco" class="drawer-pane space-y-2 text-xs">
+                  <div class="flex items-start justify-between">
+                    <div>
+                      <div style="color:#94A3B8;">Estimasi BBM (Matic 150cc)</div>
+                      <div class="text-base font-extrabold tnum">0,48 Liter</div>
+                    </div>
+                    <div class="text-right">
+                      <div style="color:#94A3B8;">Estimasi Rupiah (Pertamax)</div>
+                      <div class="text-base font-extrabold tnum" style="color:#10B981;">Rp 6.216</div>
+                    </div>
+                  </div>
+                  <div class="flex justify-between">
+                    <span style="color:#94A3B8;">Efisiensi efektif</span>
+                    <span class="font-bold tnum">34,2 km/L · Rp 379/km</span>
+                  </div>
+                  <div class="h-2.5 rounded-full overflow-hidden flex bg-[#131C31]">
+                    <div style="width:18%; background:#EF4444;"></div>
+                    <div style="width:36%; background:#10B981;"></div>
+                    <div style="width:24%; background:#8B5CF6;"></div>
+                    <div style="width:22%; background:#F59E0B;"></div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1" style="color:#CBD5E1;">
+                    <span>🔴 Macet 18%</span>
+                    <span>🟢 Cruising 36%</span>
+                    <span>🟣 Ngebut 24%</span>
+                    <span>🟠 Tanjakan 22%</span>
+                  </div>
+                </div>
+
+                <!-- Elevasi & Azimuth -->
+                <div id="tab-elev" class="drawer-pane hidden space-y-2 text-xs">
+                  <div class="flex justify-between tnum">
+                    <span style="color:#94A3B8;">Min 720m · Maks 1.300m</span>
+                    <span style="color:#10B981;" class="font-bold">↑ +585m · ↓ -40m</span>
+                  </div>
+                  <canvas id="drawerElevCanvas" class="w-full h-[76px] rounded-lg block" style="background:#131C31; border:1px solid #283552;"></canvas>
+                  <div class="flex justify-between tnum">
+                    <span>Sekarang: <strong id="drawerElevNow">910 mdpl</strong></span>
+                    <span>Azimuth: <strong id="drawerAzNow" style="color:#38BDF8;">015° Utara</strong></span>
+                  </div>
+                </div>
+
+                <!-- Zona -->
+                <div id="tab-zona" class="drawer-pane hidden space-y-1.5 text-xs">
+                  <div class="h-2.5 rounded-full overflow-hidden flex">
+                    <div style="width:12%; background:#EF4444;"></div>
+                    <div style="width:22%; background:#F59E0B;"></div>
+                    <div style="width:34%; background:#10B981;"></div>
+                    <div style="width:20%; background:#3B82F6;"></div>
+                    <div style="width:12%; background:#8B5CF6;"></div>
+                  </div>
+                  <div class="flex justify-between tnum">
+                    <span>🟢 Lancar (40–60): 5,58 km</span>
+                    <span style="color:#94A3B8;">34%</span>
+                  </div>
+                  <div class="flex justify-between tnum">
+                    <span>🔵 Cepat (60–80): 3,28 km</span>
+                    <span style="color:#94A3B8;">20%</span>
+                  </div>
+                  <div class="flex justify-between tnum">
+                    <span>🟣 Tinggi (≥80): 1,97 km</span>
+                    <span style="color:#94A3B8;">12%</span>
+                  </div>
+                </div>
+
+                <!-- Transit -->
+                <div id="tab-transit" class="drawer-pane hidden space-y-1.5 text-xs">
+                  <div class="rounded-lg p-2 flex justify-between items-center" style="background:#131C31;">
+                    <div>
+                      <div class="font-bold">#1 SPBU Dago Atas</div>
+                      <div style="color:#94A3B8;">Kel. Dago · 07:20–07:23</div>
+                    </div>
+                    <span class="font-bold" style="color:#F97316;">3m 30d</span>
+                  </div>
+                  <div class="rounded-lg p-2 flex justify-between items-center" style="background:#131C31;">
+                    <div>
+                      <div class="font-bold">#2 Warung Kopi Lembang</div>
+                      <div style="color:#94A3B8;">Desa Lembang · 07:33–07:39</div>
+                    </div>
+                    <span class="font-bold" style="color:#F97316;">6m 15d</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Comparison Column -->
+      <div class="lg:col-span-6 space-y-3">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="descTitle" class="text-base font-bold">Opsi 1 — Cockpit Mengambang + Drawer</h2>
+            <span id="descBadge" class="text-xs font-bold px-2 py-0.5 rounded-full shrink-0" style="background:rgba(16,185,129,0.16); color:#10B981;">Seimbang &amp; Lengkap</span>
+          </div>
+          <p id="descSummary" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+            <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-2.5 space-y-1">
+              <div class="font-bold" style="color:#38BDF8;">Mengambang di Atas Peta</div>
+              <ul id="descOnMap" class="list-disc pl-4 space-y-0.5 text-[var(--muted-foreground)]"></ul>
+            </div>
+            <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-2.5 space-y-1">
+              <div class="font-bold" style="color:#F97316;">Di Dock &amp; Drawer Bawah</div>
+              <ul id="descInDock" class="list-disc pl-4 space-y-0.5 text-[var(--muted-foreground)]"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 overflow-x-auto">
+          <div class="text-xs font-bold mb-2">Perbandingan Cepat</div>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-1.5 pr-2">Aspek</th>
+                <th class="py-1.5 px-2">Opsi 1</th>
+                <th class="py-1.5 px-2">Opsi 2</th>
+                <th class="py-1.5 pl-2">Opsi 3</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              <tr>
+                <td class="py-2 pr-2 font-medium">Area Peta Terlihat</td>
+                <td class="py-2 px-2 tnum font-bold">~72%</td>
+                <td class="py-2 px-2 tnum font-bold" style="color:#06B6D4;">~80%</td>
+                <td class="py-2 pl-2 tnum font-bold" style="color:#F97316;">76–92%</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-2 font-medium">Speedometer</td>
+                <td class="py-2 px-2">3 dial penuh</td>
+                <td class="py-2 px-2">1 dial + 2 pill</td>
+                <td class="py-2 pl-2">3 dial (bisa hide)</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-2 font-medium">Kelurahan–Provinsi</td>
+                <td class="py-2 px-2">Kiri atas peta</td>
+                <td class="py-2 px-2">Di bawah slider</td>
+                <td class="py-2 pl-2">Kiri atas peta</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-2 font-medium">Eco BBM (Opsi B)</td>
+                <td class="py-2 px-2">Drawer 1-ketuk</td>
+                <td class="py-2 px-2">Drawer 1-ketuk</td>
+                <td class="py-2 pl-2">Drawer 1-ketuk</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-2 font-medium">Layar Penuh</td>
+                <td class="py-2 px-2">Tutup drawer</td>
+                <td class="py-2 px-2">Tutup drawer</td>
+                <td class="py-2 pl-2 font-bold" style="color:#10B981;">Tombol ⛶ khusus</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-xs text-[var(--muted-foreground)]">
+          💡 <strong class="text-[var(--foreground)]">Tips mencoba:</strong> Klik tab <strong class="text-[var(--foreground)]">⛽ Eco</strong>, <strong class="text-[var(--foreground)]">⛰️ Elev</strong>, <strong class="text-[var(--foreground)]">🎨 Zona</strong>, atau <strong class="text-[var(--foreground)]">🏁 Stop</strong> di bagian bawah layar HP untuk melihat drawer naik-turun di atas peta. Di <strong class="text-[var(--foreground)]">Opsi 3</strong>, coba tekan tombol <strong class="text-[var(--foreground)]">⛶</strong> di pojok kanan atas!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_SEC = 2160;
+    const TOTAL_KM = 16.40;
+    const START_UNIX = new Date(2026, 11, 28, 7, 12, 0).getTime();
+
+    const routePts = [
+      { p: 0.00, lat: -6.8938, lon: 107.6129, spd: 20, km: 0.00, elev: 720, x: 0.20, y: 0.65, transit: '', kel: 'Kel. Dago', kec: 'Kec. Coblong', kota: 'Kota Bandung', prov: 'Jawa Barat' },
+      { p: 0.12, lat: -6.8840, lon: 107.6142, spd: 50, km: 2.30, elev: 790, x: 0.28, y: 0.53, transit: '', kel: 'Kel. Dago', kec: 'Kec. Coblong', kota: 'Kota Bandung', prov: 'Jawa Barat' },
+      { p: 0.22, lat: -6.8674, lon: 107.6195, spd: 0,  km: 3.70, elev: 868, x: 0.37, y: 0.44, transit: 'SPBU Dago Atas', dur: '3m 30d', kel: 'Kel. Dago', kec: 'Kec. Coblong', kota: 'Kota Bandung', prov: 'Jawa Barat' },
+      { p: 0.31, lat: -6.8674, lon: 107.6195, spd: 0,  km: 3.70, elev: 868, x: 0.37, y: 0.44, transit: 'SPBU Dago Atas', dur: '3m 30d', kel: 'Kel. Dago', kec: 'Kec. Coblong', kota: 'Kota Bandung', prov: 'Jawa Barat' },
+      { p: 0.44, lat: -6.8501, lon: 107.6252, spd: 68, km: 7.20, elev: 1015, x: 0.49, y: 0.36, transit: '', kel: 'Kel. Ciumbuleuit', kec: 'Kec. Cidadap', kota: 'Kota Bandung', prov: 'Jawa Barat' },
+      { p: 0.56, lat: -6.8240, lon: 107.6210, spd: 36, km: 9.85, elev: 1210, x: 0.46, y: 0.26, transit: '', kel: 'Desa Pagerwangi', kec: 'Kec. Lembang', kota: 'Kab. Bandung Barat', prov: 'Jawa Barat' },
+      { p: 0.58, lat: -6.8168, lon: 107.6184, spd: 0,  km: 10.10, elev: 1255, x: 0.52, y: 0.21, transit: 'Warung Kopi Lembang', dur: '6m 15d', kel: 'Desa Lembang', kec: 'Kec. Lembang', kota: 'Kab. Bandung Barat', prov: 'Jawa Barat' },
+      { p: 0.70, lat: -6.8168, lon: 107.6184, spd: 0,  km: 10.10, elev: 1255, x: 0.52, y: 0.21, transit: 'Warung Kopi Lembang', dur: '6m 15d', kel: 'Desa Lembang', kec: 'Kec. Lembang', kota: 'Kab. Bandung Barat', prov: 'Jawa Barat' },
+      { p: 0.82, lat: -6.8136, lon: 107.6331, spd: 94, km: 13.60, elev: 1300, x: 0.74, y: 0.25, transit: '', kel: 'Desa Kayuambon', kec: 'Kec. Lembang', kota: 'Kab. Bandung Barat', prov: 'Jawa Barat' },
+      { p: 1.00, lat: -6.8185, lon: 107.6442, spd: 0,  km: 16.40, elev: 1260, x: 0.85, y: 0.36, transit: '', kel: 'Desa Cibogo', kec: 'Kec. Lembang', kota: 'Kab. Bandung Barat', prov: 'Jawa Barat' }
+    ];
+
+    const basemapStyles = {
+      'osm-dark':  { label: 'OSM Gelap', bg: '#0B1120', park: '#0F2622', water: '#091E3A', road: '#1E293B', grid: 'rgba(148,163,184,0.08)', dim: 'rgba(148,163,184,0.34)' },
+      'liberty':   { label: 'Liberty', bg: '#EAE6DD', park: '#CFE6C6', water: '#A5D8F3', road: '#FFFFFF', grid: 'rgba(100,116,139,0.12)', dim: 'rgba(15,23,42,0.28)' },
+      'satellite': { label: 'Satelit', bg: '#1F3124', park: '#17321D', water: '#0C2538', road: 'rgba(226,232,240,0.22)', grid: 'rgba(255,255,255,0.05)', dim: 'rgba(255,255,255,0.35)' },
+      'osm-light': { label: 'OSM Terang', bg: '#F2EFE9', park: '#CBE6B5', water: '#AAD3DF', road: '#FCD6A4', grid: 'rgba(100,116,139,0.10)', dim: 'rgba(30,41,59,0.26)' }
+    };
+
+    const layoutMeta = {
+      1: {
+        title: 'Opsi 1 — Cockpit Mengambang + Drawer',
+        badge: 'Seimbang & Lengkap',
+        summary: 'Peta mengisi seluruh layar HP (100% latar). Ketiga dial speedometer (Jarak, Kecepatan, Waktu), alamat Kelurahan–Provinsi, dan Kompas Azimuth + Elevasi melayang transparan di atas peta. Eco BBM (Opsi B), grafik Elevasi, Zona, dan Transit tersimpan rapi di drawer bawah.',
+        onMap: ['3-Dial Speedometer transparan (Jarak · Kecepatan · Waktu)', 'Pill Kelurahan–Provinsi (pojok kiri atas)', 'Kompas Azimuth + Elevasi mdpl (pojok kanan atas)', 'Banner Transit saat berhenti'],
+        inDock: ['Time Slider + marker Transit & Top Speed + Speed 0.5x–100x', 'Baris Jam WIB, Koordinat & Skip Transit', 'Drawer 1-ketuk: Eco BBM (Opsi B), Elevasi, Zona, Transit']
+      },
+      2: {
+        title: 'Opsi 2 — Perimeter Bersih (Maksimal Peta ~80%)',
+        badge: 'Peta Paling Luas',
+        summary: 'Bagian tengah peta 100% lega tanpa tertutup kartu! Dial hero Kecepatan + pill Jarak/Waktu di pojok kiri bawah dan mini grafik Elevasi di pojok kanan bawah. Alamat Kelurahan, Kecamatan, Kota, Provinsi ditaruh tepat di bawah Time Slider.',
+        onMap: ['Kompas Azimuth + Elevasi (pojok kanan atas)', '1 Dial Speedometer + pill Jarak & Waktu (kiri bawah)', 'Mini Sparkline Elevasi (kanan bawah)', 'Tombol cepat Ikuti Motor & Snap OSRM (tepi kanan)'],
+        inDock: ['Time Slider + Speed 0.5x–100x + Skip Transit', 'Baris Lokasi: Kelurahan · Kecamatan · Kota · Provinsi tepat di bawah slider', 'Drawer 1-ketuk: Eco BBM (Opsi B), Elevasi penuh, Zona, Transit']
+      },
+      3: {
+        title: 'Opsi 3 — Sinematik + Tombol Mode Layar Penuh (⛶)',
+        badge: 'Cocok untuk Screen Record',
+        summary: 'Menggabungkan 3-Dial Speedometer + mini sparkline Elevasi mengambang di atas peta, PLUS tombol ⛶ (Layar Penuh) di pojok kanan atas untuk menyembunyikan dock & drawer saat Anda ingin menonton animasi atau merekam layar.',
+        onMap: ['3-Dial Speedometer + Mini Grafik Elevasi transparan', 'Pill Kelurahan–Provinsi (kiri atas) + Azimuth (kanan atas)', 'Tombol ⛶ Mode Bersih (peta meluas sampai ~92%)', 'Tombol cepat Ikuti Motor & Snap OSRM'],
+        inDock: ['Time Slider + Jam WIB + Koordinat + Speed 0.5x–100x', 'Drawer 1-ketuk: Eco BBM (Opsi B), Elevasi, Zona, Transit']
+      }
+    };
+
+    let activeLayout = 1;
+    let activeBasemap = 'osm-dark';
+    let cinemaMode = false;
+    let progress = 0.38;
+    let isPlaying = true;
+    let lastTs = 0;
+    let lastBearing = 15;
+    let activeDrawerTab = null;
+
+    const phoneMap = document.getElementById('phoneMap');
+    const miniElevCanvas = document.getElementById('miniElevCanvas');
+    const v3ElevCanvas = document.getElementById('v3ElevCanvas');
+    const drawerElevCanvas = document.getElementById('drawerElevCanvas');
+
+    const v1SpdArc = document.getElementById('v1SpdArc');
+    const v1DistArc = document.getElementById('v1DistArc');
+    const v1TimeArc = document.getElementById('v1TimeArc');
+    const v2SpdArc = document.getElementById('v2SpdArc');
+
+    const v1SpdLen = v1SpdArc.getTotalLength();
+    const v1DistLen = v1DistArc.getTotalLength();
+    const v1TimeLen = v1TimeArc.getTotalLength();
+    const v2SpdLen = v2SpdArc.getTotalLength();
+
+    v1SpdArc.style.strokeDasharray = v1SpdLen;
+    v1DistArc.style.strokeDasharray = v1DistLen;
+    v1TimeArc.style.strokeDasharray = v1TimeLen;
+    v2SpdArc.style.strokeDasharray = v2SpdLen;
+
+    function getZoneColor(spd) {
+      if (spd < 20) return '#EF4444';
+      if (spd < 40) return '#F59E0B';
+      if (spd < 60) return '#10B981';
+      if (spd < 80) return '#3B82F6';
+      return '#8B5CF6';
+    }
+
+    function bearingDeg(lat1, lon1, lat2, lon2) {
+      const r1 = lat1 * Math.PI / 180, r2 = lat2 * Math.PI / 180;
+      const dL = (lon2 - lon1) * Math.PI / 180;
+      const y = Math.sin(dL) * Math.cos(r2);
+      const x = Math.cos(r1) * Math.sin(r2) - Math.sin(r1) * Math.cos(r2) * Math.cos(dL);
+      return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+    }
+
+    function cardinal(deg) {
+      const d = [
+        ['U','Utara'], ['TL','Timur Laut'], ['T','Timur'], ['TG','Tenggara'],
+        ['S','Selatan'], ['BD','Barat Daya'], ['B','Barat'], ['BL','Barat Laut']
+      ];
+      return d[Math.round(deg / 45) % 8];
+    }
+
+    function fmtMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    function fmtClock(ms) {
+      const d = new Date(ms);
+      return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':') + ' WIB';
+    }
+
+    function sample(p) {
+      for (let i = 0; i < routePts.length - 1; i++) {
+        const a = routePts[i], b = routePts[i + 1];
+        if (p >= a.p && p <= b.p) {
+          const t = (p - a.p) / Math.max(1e-6, b.p - a.p);
+          const transit = (a.transit && b.transit && a.transit === b.transit) ? a.transit : '';
+          let brg = lastBearing;
+          if (!transit && (Math.abs(b.lat - a.lat) > 1e-6 || Math.abs(b.lon - a.lon) > 1e-6)) {
+            brg = bearingDeg(a.lat, a.lon, b.lat, b.lon);
+            lastBearing = brg;
+          }
+          const src = t < 0.5 ? a : b;
+          return {
+            lat: a.lat + (b.lat - a.lat) * t,
+            lon: a.lon + (b.lon - a.lon) * t,
+            spd: transit ? 0 : a.spd + (b.spd - a.spd) * t,
+            km: a.km + (b.km - a.km) * t,
+            elev: a.elev + (b.elev - a.elev) * t,
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+            brg, transit, dur: transit ? a.dur : '',
+            kel: src.kel, kec: src.kec, kota: src.kota, prov: src.prov
+          };
+        }
+      }
+      return { ...routePts[routePts.length - 1], brg: lastBearing, dur: '' };
+    }
+
+    function applyLayout(num) {
+      activeLayout = num;
+      cinemaMode = false;
+      document.querySelectorAll('.layout-tab').forEach(btn => {
+        const isSel = parseInt(btn.dataset.layout, 10) === num;
+        btn.style.borderColor = isSel ? '#F97316' : 'var(--border)';
+        btn.style.background = isSel ? 'rgba(249,115,22,0.10)' : 'var(--card)';
+      });
+
+      const meta = layoutMeta[num];
+      document.getElementById('descTitle').textContent = meta.title;
+      document.getElementById('descBadge').textContent = meta.badge;
+      document.getElementById('descSummary').textContent = meta.summary;
+      document.getElementById('descOnMap').innerHTML = meta.onMap.map(i => `<li>${i}</li>`).join('');
+      document.getElementById('descInDock').innerHTML = meta.inDock.map(i => `<li>${i}</li>`).join('');
+
+      syncLayoutVisibility();
+      render(progress);
+    }
+
+    function syncLayoutVisibility() {
+      const tripleRow = document.getElementById('tripleGaugeRow');
+      const cornerRow = document.getElementById('cornerHudRow');
+      const v3Spark = document.getElementById('v3SparkBar');
+      const floatAddr = document.getElementById('floatingAddrPill');
+      const dockAddr = document.getElementById('dockAddrBar');
+      const rail = document.getElementById('rightActionRail');
+      const cinemaBtn = document.getElementById('cinemaToggleBtn');
+      const dock = document.getElementById('bottomDock');
+
+      cinemaBtn.classList.toggle('hidden', activeLayout !== 3);
+      cinemaBtn.textContent = cinemaMode ? '✕' : '⛶';
+
+      if (activeLayout === 1) {
+        tripleRow.classList.remove('hidden');
+        cornerRow.classList.add('hidden');
+        v3Spark.classList.add('hidden');
+        floatAddr.classList.remove('hidden');
+        dockAddr.classList.add('hidden');
+        rail.classList.add('hidden');
+        dock.classList.remove('hidden');
+      } else if (activeLayout === 2) {
+        tripleRow.classList.add('hidden');
+        cornerRow.classList.remove('hidden');
+        v3Spark.classList.add('hidden');
+        floatAddr.classList.add('hidden');
+        dockAddr.classList.remove('hidden');
+        rail.classList.remove('hidden');
+        dock.classList.remove('hidden');
+      } else {
+        tripleRow.classList.remove('hidden');
+        cornerRow.classList.add('hidden');
+        v3Spark.classList.toggle('hidden', cinemaMode);
+        floatAddr.classList.remove('hidden');
+        dockAddr.classList.add('hidden');
+        rail.classList.toggle('hidden', cinemaMode);
+        dock.classList.toggle('hidden', cinemaMode);
+      }
+    }
+
+    function openDrawer(tab) {
+      const body = document.getElementById('drawerBody');
+      if (activeDrawerTab === tab && !body.classList.contains('hidden')) {
+        body.classList.add('hidden');
+        activeDrawerTab = null;
+        return;
+      }
+      activeDrawerTab = tab;
+      body.classList.remove('hidden');
+      document.querySelectorAll('.drawer-pane').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tab}`);
+      if (target) target.classList.remove('hidden');
+      const titles = {
+        eco: '⛽ Analisis Eco Riding (Opsi B)',
+        elev: '⛰️ Profil Ketinggian & Azimuth',
+        zona: '🎨 Distribusi Zona Kecepatan',
+        transit: '🏁 Titik Transit & Berhenti'
+      };
+      document.getElementById('drawerTitle').textContent = titles[tab] || '';
+      if (tab === 'elev') drawSparkline(drawerElevCanvas, progress, true);
+    }
+
+    function drawPhoneMap(st, p) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = phoneMap.clientWidth || 367;
+      const h = phoneMap.clientHeight || 672;
+      if (phoneMap.width !== Math.round(w * dpr) || phoneMap.height !== Math.round(h * dpr)) {
+        phoneMap.width = Math.round(w * dpr);
+        phoneMap.height = Math.round(h * dpr);
+      }
+      const ctx = phoneMap.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const bm = basemapStyles[activeBasemap];
+      ctx.fillStyle = bm.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      if (activeBasemap === 'satellite') {
+        for (let i = 0; i < 24; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(38,66,40,0.52)' : 'rgba(18,38,22,0.48)';
+          ctx.beginPath();
+          ctx.arc(((i * 61) % 100) / 100 * w, ((i * 37) % 100) / 100 * h, 36 + (i % 4) * 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = bm.park;
+        ctx.beginPath(); ctx.roundRect(w * 0.56, h * 0.34, w * 0.38, h * 0.25, 22); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(w * 0.04, h * 0.14, w * 0.28, h * 0.22, 18); ctx.fill();
+        ctx.strokeStyle = bm.water; ctx.lineWidth = 11; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, h * 0.44); ctx.bezierCurveTo(w * 0.28, h * 0.38, w * 0.55, h * 0.62, w, h * 0.55); ctx.stroke();
+      }
+
+      ctx.strokeStyle = bm.grid; ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 34) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += 34) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+      ctx.strokeStyle = bm.road; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, h * 0.62); ctx.lineTo(w, h * 0.48); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w * 0.32, 0); ctx.lineTo(w * 0.65, h); ctx.stroke();
+
+      // Upcoming dashed trail
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = bm.dim; ctx.lineWidth = 4;
+      ctx.beginPath();
+      routePts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x * w, pt.y * h);
+        else ctx.lineTo(pt.x * w, pt.y * h);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Progressive colored route
+      for (let i = 0; i < routePts.length - 1; i++) {
+        const a = routePts[i], b = routePts[i + 1];
+        if (p <= a.p) break;
+        const frac = Math.min(1, (p - a.p) / Math.max(1e-6, b.p - a.p));
+        const ex = (a.x + (b.x - a.x) * frac) * w;
+        const ey = (a.y + (b.y - a.y) * frac) * h;
+        const col = getZoneColor((a.spd + b.spd) / 2);
+        ctx.strokeStyle = 'rgba(2,6,23,0.78)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 5.5;
+        ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(ex, ey); ctx.stroke();
+      }
+
+      // Start/End markers
+      const sPt = routePts[0], ePt = routePts[routePts.length - 1];
+      ctx.fillStyle = '#0B1120'; ctx.beginPath(); ctx.arc(sPt.x * w, sPt.y * h, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#10B981'; ctx.beginPath(); ctx.arc(sPt.x * w, sPt.y * h, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0B1120'; ctx.beginPath(); ctx.arc(ePt.x * w, ePt.y * h, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(ePt.x * w, ePt.y * h, 5, 0, Math.PI * 2); ctx.fill();
+
+      // Numbered transit pins
+      [{ x: 0.37, y: 0.44, n: '1' }, { x: 0.52, y: 0.21, n: '2' }].forEach(pin => {
+        ctx.fillStyle = '#0B1120'; ctx.beginPath(); ctx.arc(pin.x * w, pin.y * h, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#F97316'; ctx.beginPath(); ctx.arc(pin.x * w, pin.y * h, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FFF'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(pin.n, pin.x * w, pin.y * h + 0.5);
+      });
+
+      // Top speed pin
+      ctx.fillStyle = '#0B1120'; ctx.beginPath(); ctx.arc(0.74 * w, 0.25 * h, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8B5CF6'; ctx.beginPath(); ctx.arc(0.74 * w, 0.25 * h, 5, 0, Math.PI * 2); ctx.fill();
+
+      // Rotating rider arrow
+      const rx = st.x * w, ry = st.y * h;
+      ctx.fillStyle = st.transit ? 'rgba(245,158,11,0.34)' : 'rgba(56,189,248,0.34)';
+      ctx.beginPath(); ctx.arc(rx, ry, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(st.brg * Math.PI / 180);
+      ctx.beginPath();
+      ctx.moveTo(0, -11); ctx.lineTo(8, 8); ctx.lineTo(0, 3.8); ctx.lineTo(-8, 8); ctx.closePath();
+      ctx.strokeStyle = '#0B1120'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = st.transit ? '#F59E0B' : '#38BDF8'; ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawSparkline(canvas, p, tall) {
+      if (!canvas || canvas.clientWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const minE = 690, maxE = 1350;
+      const toY = e => (tall ? 8 : 3) + (h - (tall ? 14 : 6)) * (1 - (e - minE) / (maxE - minE));
+
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      routePts.forEach(pt => ctx.lineTo(pt.p * w, toY(pt.elev)));
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(16,185,129,0.28)';
+      ctx.fill();
+
+      ctx.beginPath();
+      routePts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.p * w, toY(pt.elev));
+        else ctx.lineTo(pt.p * w, toY(pt.elev));
+      });
+      ctx.strokeStyle = '#10B981'; ctx.lineWidth = tall ? 2 : 1.6; ctx.stroke();
+
+      const st = sample(p);
+      const px = p * w;
+      ctx.strokeStyle = '#F97316'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+      ctx.fillStyle = '#F97316'; ctx.beginPath(); ctx.arc(px, toY(st.elev), tall ? 3.2 : 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function render(p) {
+      const st = sample(p);
+      const col = getZoneColor(st.spd);
+      const [cShort, cFull] = cardinal(st.brg);
+      const spdFrac = Math.min(1, st.spd / 120);
+      const deg = -125 + spdFrac * 250;
+      const elevInt = Math.round(st.elev);
+      const degPad = String(Math.round(st.brg)).padStart(3, '0') + '° ' + cShort;
+
+      v1SpdArc.style.strokeDashoffset = v1SpdLen * (1 - spdFrac);
+      v1SpdArc.setAttribute('stroke', col);
+      document.getElementById('v1Needle').setAttribute('transform', `rotate(${deg.toFixed(1)} 60 50)`);
+      document.getElementById('v1SpdVal').textContent = Math.round(st.spd);
+      v1DistArc.style.strokeDashoffset = v1DistLen * (1 - Math.min(1, st.km / TOTAL_KM));
+      document.getElementById('v1DistVal').textContent = st.km.toFixed(2);
+      v1TimeArc.style.strokeDashoffset = v1TimeLen * (1 - p);
+      document.getElementById('v1TimeVal').textContent = fmtMMSS(p * TOTAL_SEC);
+
+      v2SpdArc.style.strokeDashoffset = v2SpdLen * (1 - spdFrac);
+      v2SpdArc.setAttribute('stroke', col);
+      document.getElementById('v2Needle').setAttribute('transform', `rotate(${deg.toFixed(1)} 50 48)`);
+      document.getElementById('v2SpdVal').textContent = Math.round(st.spd);
+      document.getElementById('v2DistVal').textContent = `${st.km.toFixed(2)} km`;
+      document.getElementById('v2TimeVal').textContent = fmtMMSS(p * TOTAL_SEC);
+      document.getElementById('v2ElevVal').textContent = `${elevInt}m`;
+      document.getElementById('v3ElevVal').textContent = `${elevInt} mdpl`;
+
+      document.getElementById('topBasemapChip').textContent = basemapStyles[activeBasemap].label;
+      document.getElementById('floatKelKec').textContent = `${st.kel}, ${st.kec}`;
+      document.getElementById('floatKotaProv').textContent = `${st.kota}, ${st.prov}`;
+      document.getElementById('mapCompassNeedle').setAttribute('transform', `rotate(${st.brg.toFixed(1)} 18 18)`);
+      document.getElementById('mapAzimuthText').textContent = degPad;
+      document.getElementById('mapElevText').textContent = `${elevInt} mdpl`;
+
+      document.getElementById('dockClock').textContent = fmtClock(START_UNIX + p * TOTAL_SEC * 1000);
+      document.getElementById('dockCoord').textContent = `${st.lat.toFixed(4)}, ${st.lon.toFixed(4)}`;
+      document.getElementById('dockAddrText').textContent = `${st.kel} · ${st.kec} · ${st.kota} · ${st.prov}`;
+      document.getElementById('phoneScrubber').value = Math.round(p * 1000);
+
+      const toast = document.getElementById('transitToast');
+      if (st.transit) {
+        toast.classList.remove('hidden');
+        document.getElementById('transitToastLabel').textContent = `🏁 TRANSIT: ${st.transit}`;
+        document.getElementById('transitToastDur').textContent = st.dur;
+      } else {
+        toast.classList.add('hidden');
+      }
+
+      document.getElementById('drawerElevNow').textContent = `${elevInt} mdpl`;
+      document.getElementById('drawerAzNow').textContent = `${String(Math.round(st.brg)).padStart(3, '0')}° ${cFull}`;
+
+      drawPhoneMap(st, p);
+      if (activeLayout === 2) drawSparkline(miniElevCanvas, p, false);
+      if (activeLayout === 3 && !cinemaMode) drawSparkline(v3ElevCanvas, p, false);
+      if (activeDrawerTab === 'elev') drawSparkline(drawerElevCanvas, p, true);
+    }
+
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (isPlaying) {
+        const mult = parseFloat(document.getElementById('phoneSpeed').value) || 50;
+        const st = sample(progress);
+        if (document.getElementById('dockSkipTransit').checked && st.transit) {
+          progress += dt * 0.25;
+        } else {
+          progress += (dt * mult) / TOTAL_SEC;
+        }
+        if (progress > 1) progress = 0;
+        render(progress);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('phonePlayBtn').textContent = isPlaying ? '❚❚' : '▶';
+      document.getElementById('globalPlayBtn').textContent = isPlaying ? '❚❚ Pause Animasi' : '▶ Putar Animasi';
+    }
+
+    document.querySelectorAll('.layout-tab').forEach(btn => {
+      btn.addEventListener('click', () => applyLayout(parseInt(btn.dataset.layout, 10)));
+    });
+    document.querySelectorAll('.drawer-pill').forEach(btn => {
+      btn.addEventListener('click', () => openDrawer(btn.dataset.drawerTab));
+    });
+    document.getElementById('miniSparkBtn').addEventListener('click', () => openDrawer('elev'));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => {
+      document.getElementById('drawerBody').classList.add('hidden');
+      activeDrawerTab = null;
+    });
+    document.getElementById('drawerToggleBtn').addEventListener('click', () => openDrawer(activeDrawerTab || 'eco'));
+    document.getElementById('cinemaToggleBtn').addEventListener('click', () => {
+      cinemaMode = !cinemaMode;
+      syncLayoutVisibility();
+      render(progress);
+    });
+    document.getElementById('phonePlayBtn').addEventListener('click', togglePlay);
+    document.getElementById('globalPlayBtn').addEventListener('click', togglePlay);
+    document.getElementById('phoneScrubber').addEventListener('input', (e) => {
+      isPlaying = false;
+      document.getElementById('phonePlayBtn').textContent = '▶';
+      document.getElementById('globalPlayBtn').textContent = '▶ Putar Animasi';
+      progress = parseInt(e.target.value, 10) / 1000;
+      render(progress);
+    });
+    document.getElementById('globalBasemap').addEventListener('change', (e) => {
+      activeBasemap = e.target.value;
+      render(progress);
+    });
+    window.addEventListener('resize', () => render(progress));
+
+    applyLayout(1);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

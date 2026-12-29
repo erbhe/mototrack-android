@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MotoTrack — Opsi Visual Konsumsi Bensin &amp; Rupiah</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tnum { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-4xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">Opsi Visual: Konsumsi Bensin &amp; Estimasi Rupiah</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Contoh rute: Sunmori Bandung – Lembang (16,40 km · tanjakan ↑ 585 m · 2 transit)
+        </p>
+      </div>
+      <span class="text-xs font-semibold px-2.5 py-1 rounded-full" style="background:rgba(16,185,129,0.16); color:#10B981;">
+        +0% Baterai (Hitungan Lokal)
+      </span>
+    </div>
+
+    <!-- Interactive Config Bar -->
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 flex flex-wrap items-center gap-3 text-xs">
+      <label class="flex items-center gap-2 min-w-0">
+        <span class="text-[var(--muted-foreground)] font-medium shrink-0">Profil Motor:</span>
+        <select id="motorPreset" class="rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] px-2 py-1.5 font-semibold cursor-pointer">
+          <option value="50|4.2">Matic 110–125cc (~50 km/L · Tangki 4.2L)</option>
+          <option value="40|7.1" selected>Matic 150–160cc (~40 km/L · Tangki 7.1L)</option>
+          <option value="42|12.0">Sport / Bebek 150cc (~42 km/L · Tangki 12L)</option>
+          <option value="25|14.0">Touring / Sport 250cc+ (~25 km/L · Tangki 14L)</option>
+        </select>
+      </label>
+
+      <label class="flex items-center gap-2 min-w-0">
+        <span class="text-[var(--muted-foreground)] font-medium shrink-0">BBM:</span>
+        <select id="fuelPrice" class="rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] px-2 py-1.5 font-semibold cursor-pointer">
+          <option value="10000">Pertalite (Rp 10.000/L)</option>
+          <option value="12950" selected>Pertamax (Rp 12.950/L)</option>
+          <option value="14500">Pertamax Turbo (Rp 14.500/L)</option>
+        </select>
+      </label>
+
+      <div class="flex items-center gap-2 ml-auto min-w-[160px]">
+        <span class="text-[var(--muted-foreground)]">Simulasi Replay:</span>
+        <input id="simRange" type="range" min="0" max="100" value="65" class="w-24 accent-[#F97316] cursor-pointer" />
+        <span id="simPct" class="font-bold tnum w-9 text-right">65%</span>
+      </div>
+    </div>
+
+    <!-- 3 Visual Options Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+      <!-- OPSI A: Compact Fuel Ticker Strip under Triple-Gauge -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:rgba(249,115,22,0.16); color:#F97316;">
+            OPSI A · Paling Ringkas
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">Di bawah 3 dial</span>
+        </div>
+        <h2 class="text-sm font-bold">Strip BBM Berjalan (*Live Ticker*)</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Menjaga layar replay tetap lega. Angka liter &amp; rupiah ikut naik halus mengikuti slider/animasi.
+        </p>
+
+        <!-- Mockup Preview -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-2 mt-auto">
+          <div class="text-xs text-[var(--muted-foreground)] text-center pb-1 border-b border-[var(--border)]">
+            ··· [ Jarak · Kecepatan · Waktu ] ···
+          </div>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center text-sm" style="background:rgba(245,158,11,0.16); color:#F59E0B;">⛽</span>
+              <div class="leading-tight">
+                <div class="text-xs font-extrabold tnum" id="optALiters">0,31 L</div>
+                <div class="text-xs text-[var(--muted-foreground)] tnum" id="optAEff">34,5 km/L</div>
+              </div>
+            </div>
+            <div class="text-right leading-tight">
+              <div class="text-sm font-extrabold tnum" style="color:#10B981;" id="optACost">Rp 4.015</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Estimasi biaya</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OPSI B: Eco Summary Card with Fuel Breakdown Bar -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:rgba(16,185,129,0.16); color:#10B981;">
+            OPSI B · Paling Informatif
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">Tab Statistik</span>
+        </div>
+        <h2 class="text-sm font-bold">Kartu Analisis *Eco Riding*</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Menampilkan total liter, total rupiah, serta porsi bensin yang habis karena **macet**, **cruising**, **ngebut**, atau **tanjakan**.
+        </p>
+
+        <!-- Mockup Preview -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2.5 mt-auto">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Total Estimasi BBM</div>
+              <div class="text-lg font-extrabold tnum" id="optBLiters">0,48 Liter</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-[var(--muted-foreground)]">Estimasi Biaya</div>
+              <div class="text-lg font-extrabold tnum" style="color:#10B981;" id="optBCost">Rp 6.216</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-[var(--muted-foreground)]">Efisiensi efektif rute</span>
+            <span class="font-bold tnum" id="optBEff">34,2 km/L</span>
+          </div>
+
+          <!-- Stacked Fuel Spend Bar -->
+          <div class="h-2.5 rounded-full overflow-hidden flex bg-[var(--card)]">
+            <div style="width:18%; background:#EF4444;" title="Macet"></div>
+            <div style="width:36%; background:#10B981;" title="Cruising"></div>
+            <div style="width:24%; background:#8B5CF6;" title="Cepat/Kencang"></div>
+            <div style="width:22%; background:#F59E0B;" title="Tanjakan"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-1 text-xs text-[var(--muted-foreground)] tnum">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:#EF4444;"></span>Macet 18%</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:#10B981;"></span>Cruising 36%</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:#8B5CF6;"></span>Ngebut 24%</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:#F59E0B;"></span>Tanjakan 22%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OPSI C: Live Fuel Tank Progress Bar + Cost Badge -->
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:rgba(6,182,212,0.16); color:#06B6D4;">
+            OPSI C · Nuansa Kokpit
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">Indikator Tangki</span>
+        </div>
+        <h2 class="text-sm font-bold">Bar Tangki + Biaya *Per-Km*</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Visual bar bensin seperti panel motor (berkurang dari penuh 100% sesuai kapasitas tangki) + biaya rata-rata per km.
+        </p>
+
+        <!-- Mockup Preview -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2 mt-auto">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="flex items-center gap-1.5"><span>⛽</span> Tangki Motor</span>
+            <span class="tnum" id="optCRemain">6,79 / 7,10 L</span>
+          </div>
+
+          <!-- Fuel Gauge Bar -->
+          <div class="space-y-1">
+            <div class="h-3 rounded-full overflow-hidden border border-[var(--border)] bg-[var(--card)] flex">
+              <div id="optCBar" class="h-full transition-all duration-150" style="width:95%; background:#10B981;"></div>
+            </div>
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)] font-bold">
+              <span>E</span>
+              <span class="tnum font-semibold" id="optCPctUsed">Terpakai 4,4%</span>
+              <span>F</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-2">
+              <div class="text-xs text-[var(--muted-foreground)]">Terpakai</div>
+              <div class="text-xs font-extrabold tnum" id="optCCost">Rp 4.015</div>
+            </div>
+            <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-2">
+              <div class="text-xs text-[var(--muted-foreground)]">Biaya / km</div>
+              <div class="text-xs font-extrabold tnum" style="color:#06B6D4;" id="optCPerKm">Rp 378 / km</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Recommendation Banner -->
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-xs flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <span class="font-bold" style="color:#F97316;">Rekomendasi:</span>
+        <span class="text-[var(--muted-foreground)]">
+          Gabungkan <strong class="text-[var(--foreground)]">Opsi A</strong> di layar Replay (ringkas &amp; ikut animasi) +
+          <strong class="text-[var(--foreground)]">Opsi B</strong> di tab Statistik &amp; Ekspor (lengkap dengan pecahan macet/cruising/tanjakan &amp; biaya/km).
+        </span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const TOTAL_KM = 16.40;
+    const ELEV_GAIN_M = 585; // Dago -> Lembang climb
+    // Efficiency factor reflects traffic + fast stretch + uphill climb
+    const ROUTE_EFF_PENALTY = 0.855; // ~14.5% heavier than flat cruising
+
+    const motorPreset = document.getElementById('motorPreset');
+    const fuelPrice = document.getElementById('fuelPrice');
+    const simRange = document.getElementById('simRange');
+    const simPct = document.getElementById('simPct');
+
+    function fmtRp(num) {
+      return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+    }
+
+    function fmtL(num) {
+      return num.toFixed(2).replace('.', ',') + ' L';
+    }
+
+    function updateAll() {
+      const [baseKmLStr, tankStr] = motorPreset.value.split('|');
+      const baseKmL = parseFloat(baseKmLStr);
+      const tankCap = parseFloat(tankStr);
+      const pricePerL = parseFloat(fuelPrice.value);
+      const frac = parseInt(simRange.value, 10) / 100;
+
+      simPct.textContent = `${simRange.value}%`;
+
+      const effKmL = baseKmL * ROUTE_EFF_PENALTY;
+      const totalLiters = TOTAL_KM / effKmL;
+      const totalCost = totalLiters * pricePerL;
+
+      const curKm = TOTAL_KM * frac;
+      // Slightly faster burn curve during uphill middle section
+      const burnCurve = Math.pow(frac, 0.96);
+      const curLiters = totalLiters * burnCurve;
+      const curCost = curLiters * pricePerL;
+      const curEff = curLiters > 0.005 ? (curKm / curLiters) : effKmL;
+
+      // Option A
+      document.getElementById('optALiters').textContent = fmtL(curLiters);
+      document.getElementById('optAEff').textContent = `${curEff.toFixed(1).replace('.', ',')} km/L`;
+      document.getElementById('optACost').textContent = fmtRp(curCost);
+
+      // Option B (Full Ride Summary)
+      document.getElementById('optBLiters').textContent = totalLiters.toFixed(2).replace('.', ',') + ' Liter';
+      document.getElementById('optBCost').textContent = fmtRp(totalCost);
+      document.getElementById('optBEff').textContent = `${effKmL.toFixed(1).replace('.', ',')} km/L`;
+
+      // Option C (Tank Bar)
+      const remainL = Math.max(0, tankCap - curLiters);
+      const remainPct = Math.max(0, Math.min(100, (remainL / tankCap) * 100));
+      const usedPct = (curLiters / tankCap) * 100;
+      document.getElementById('optCRemain').textContent = `${remainL.toFixed(2).replace('.', ',')} / ${tankCap.toFixed(1).replace('.', ',')} L`;
+      const bar = document.getElementById('optCBar');
+      bar.style.width = `${remainPct.toFixed(1)}%`;
+      bar.style.background = remainPct < 20 ? '#EF4444' : remainPct < 45 ? '#F59E0B' : '#10B981';
+      document.getElementById('optCPctUsed').textContent = `Terpakai ${usedPct.toFixed(1).replace('.', ',')}%`;
+      document.getElementById('optCCost').textContent = fmtRp(curCost);
+      document.getElementById('optCPerKm').textContent = `${fmtRp(pricePerL / effKmL)} / km`;
+    }
+
+    motorPreset.addEventListener('change', updateAll);
+    fuelPrice.addEventListener('change', updateAll);
+    simRange.addEventListener('input', updateAll);
+    updateAll();
+  </script>
+</body>
+</html>

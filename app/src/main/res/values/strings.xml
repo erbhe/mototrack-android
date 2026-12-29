@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MotoTrack</string>
+    <string name="tracking_channel_name">Pelacakan Perjalanan Motor</string>
+    <string name="tracking_channel_desc">Menampilkan status perekaman GPS, kecepatan, dan durasi perjalanan aktif.</string>
+</resources>
